@@ -44,7 +44,7 @@ public:
 		assert(layer >= 0 && layer < static_cast<int>(LAYERMAX));
 
 		auto obj = std::make_unique<T>(this);
-		obj->init();
+		obj->Init();
 
 		T* rawPtr = obj.get();
 		m_pendingAddObjects[layer].push_back(std::move(obj));
