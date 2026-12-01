@@ -19,18 +19,18 @@ public:
     //!@{
 
     //  シーン内の状態を1フレームぶん進める
-    //! @param [in] deltaTimeMicrosec (未使用) IScene::update と同じ形にするための引数
-    virtual void update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+    //! @param [in] deltaTimeMicrosec (未使用) IScene::Update と同じ形にするための引数
+    virtual void Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 
     //  ゲームオブジェクトを描画する
-    //! @param [in] deltaTimeMicrosec (未使用) IScene::draw と同じ形にするための引数
-    virtual void draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+    //! @param [in] deltaTimeMicrosec (未使用) IScene::Draw と同じ形にするための引数
+    virtual void Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 
     //  シーンに切り替えたときの準備
-    virtual void init() override;
+    virtual void Init() override;
 
     //  シーンを抜けるときのリソースの解放
-    virtual void dispose() override;
+    virtual void Dispose() override;
 
     //!@}
 };
