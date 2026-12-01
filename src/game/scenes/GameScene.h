@@ -18,11 +18,11 @@ public:
     //--------------------------------------------------------------
     //!@{
 
-    //  シーン内の状態を1フレームぶん進める
+    //  1フレームぶんのシーン内の状態の更新
     //! @param [in] deltaTimeMicrosec (未使用) IScene::Update と同じ形にするための引数
     virtual void Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 
-    //  ゲームオブジェクトを描画する
+    //  ゲームオブジェクトの描画
     //! @param [in] deltaTimeMicrosec (未使用) IScene::Draw と同じ形にするための引数
     virtual void Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 
