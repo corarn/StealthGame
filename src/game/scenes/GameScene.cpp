@@ -4,7 +4,7 @@
 //----------------------------------------------------------------------------
 #include "GameScene.h"
 
-#include "../../gameobject/gameobject.h"       // m_gameobjects の std::unique_ptr<gameobject> の破棄に必要
+#include "../../gameobject/gameobject.h"       // m_gameobjects の std::unique_ptr<GameObject> の破棄に必要
 #include "../../system/SceneClassFactory.h"    // REGISTER_CLASS
 
 // 文字列 "GameScene" からこのクラスを生成するための登録
