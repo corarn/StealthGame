@@ -1,14 +1,36 @@
-﻿#pragma once
-#include <cstdint>
-#include "../../system/IScene.h"
+﻿//----------------------------------------------------------------------------
+//! @file   GameScene.h
+//! @brief  ゲーム本編のシーン
+//----------------------------------------------------------------------------
+#pragma once
 
-// ゲーム本編のシーン。今は土台が動くかを確かめるための、何もしないシーン
-// TODO: 関数名（update など）は土台の IScene に合わせて小文字のまま。土台の名前をそろえるときに直す
-class GameScene : public IScene
+#include "../../system/IScene.h"    // 基底クラス SceneBase
+
+//============================================================================
+//! ゲーム本編のシーン
+//! @detail SceneBase を継承して、ゲームオブジェクトのコンテナ m_gameobjects を使います。
+//============================================================================
+class GameScene : public SceneBase
 {
 public:
-	void update(uint64_t deltaTimeMicrosec) override;
-	void draw(uint64_t deltaTimeMicrosec) override;
-	void init() override;
-	void dispose() override;
+    //--------------------------------------------------------------
+    //! @name SceneBase の継承関数
+    //--------------------------------------------------------------
+    //!@{
+
+    //  シーン内の状態を1フレームぶん進める
+    //! @param [in] deltaTimeMicrosec (未使用) IScene::update と同じ形にするための引数
+    virtual void update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+
+    //  ゲームオブジェクトを描画する
+    //! @param [in] deltaTimeMicrosec (未使用) IScene::draw と同じ形にするための引数
+    virtual void draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+
+    //  シーンに切り替えたときの準備
+    virtual void init() override;
+
+    //  シーンを抜けるときのリソースの解放
+    virtual void dispose() override;
+
+    //!@}
 };
