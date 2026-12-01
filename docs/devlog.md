@@ -176,6 +176,63 @@ sequenceDiagram
 
 ---
 
+## 2026-11-30（月）使うところだけクラス図にした（サイクル2・C2）
+
+### やったこと
+- 次の作業（`GameScene` を `SceneBase` の子にする）で使う5つのクラスだけ、クラス図を紙に描いた（3回描き直した）。下の図は、紙の図を AI に Mermaid へ書き写してもらったもの
+- コードは変えていない
+
+### 図：シーンと物のつながり
+
+```mermaid
+classDiagram
+    SceneManager *-- IScene
+    IScene <|-- SceneBase
+    SceneBase <|-- GameScene
+    SceneBase *-- gameobject
+    gameobject o-- SceneBase
+```
+
+- `SceneBase <|-- GameScene` はこれから変える形。今の `GameScene` は `IScene` の子（`GameScene.h` 7行目）
+
+### 詰まったこと・解決
+- `unique_ptr` が見つからなかった → `.cpp` を探していた。メンバ変数の型は `.h` に書いてある（`scenemanager.h` 14行目）。`.cpp` には名前（`m_scenes`）しか出てこない
+- `IScene.h` では `using` で型が隠れていた：`ObjectList`（30行目）→ `LayerArray`（31行目）→ `m_gameobjects`（33行目）。あだ名を元に戻すと `std::array<std::vector<std::unique_ptr<gameobject>>, 4>`
+- 最初、シーケンス図の形（縦の点線）で描いた → クラス図には時間が無いので、箱と箱を線で直接つなぐ
+- `SceneBase` の箱を2つ描いた → 同じクラスは図の中に1回だけ。線は全部その箱につなぐ
+- 継承を ◇ で描いた → `: public` は「持つ」ではなく「子」なので △
+
+### 判断と理由
+<!-- 後から絶対に思い出せない。ここだけは必ず書く -->
+- **C2 は使うところだけ（5つ）描いた**：次の作業で継承（`GameScene` を `SceneBase` の子にする）を使うので、その設計図になるから。土台全体の図は、C1 と同じ理由でポートフォリオに載せない
+- **`GameScene` の親は、今の `IScene` ではなく、これから変える `SceneBase` で描いた**：今の形を写す図ではなく、次に作るものの設計図だから
+- **図は紙で描いて、Mermaid への清書は AI に頼んだ**：勉強になるのは「どの線か・どっちに印を付けるか」を考えるところで、それは紙でできる。Mermaid の書き方まで覚えると時間がかかる（予定より1週間遅れている）。Mermaid にするのは、devlog と Obsidian に文字で残して、検索できるようにするため
+
+### 理解できていなかったこと（要復習）
+- **クラス図の3つの印**：「子」「持つ」「知っている」
+
+  | 印 | 一言 | コードの形 |
+  |---|---|---|
+  | △ 継承 | A は B の子 | `class A : public B` |
+  | ◆ コンポジション | 作って持つ。持ち主と一緒に消える | `std::unique_ptr<B>` |
+  | ◇ 集約 | 知っているだけ。消さない | `B*` |
+
+- **印は「えらいほう」に付く**：△ は親の側、◆◇ は持ち主・知っている側
+- **`SceneBase` と `gameobject` のあいだは線が2本**：「シーンが物を作って持つ（◆）」と「物が自分のいるシーンを知っている（◇）」は両方本当
+- **`using`**：長い型に短いあだ名を付ける書き方
+- **`auto` は型を隠す**：`SceneManager::SetCurrentScene` の `auto obj` の本当の型は `std::unique_ptr<IScene>`
+
+### 振り返り（作り直しの型）
+- 図と実際のコードの違い：今の `GameScene` は `IScene` の子なので、物を入れる箱（`m_gameobjects`）を持っていない。`addGameObject()` も使えない。`SceneBase` の子にすると箱を受け継ぐが、箱の中の物に `update`・`draw` を呼ぶコードは `SceneBase` にも無い
+- 4つの視点：① できないことをできるようにする。作る前に、自分のコードを土台のどこにつなぐかを決めた
+
+### 次
+- `GameScene` を `SceneBase` の子に変える（図の `SceneBase <|-- GameScene` をコードにする）
+- 作り直しの計画の「③ 自分で Mermaid で図を描く」を、「紙で描く → AI が Mermaid に書き写す」に直すかどうかを決める
+- 残りの日数でスケジュールを組み直す（計画の D1。1週目の分がまだ残っている）
+
+---
+
 # テンプレート（コピーして使う）
 
 ```markdown
