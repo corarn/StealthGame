@@ -39,7 +39,7 @@ public:
 	Camera* getcamera() { return m_camera.get(); }
 
 	template <typename T>
-	T* addGameObject(int layer)
+	T* AddGameObject(int layer)
 	{
 		assert(layer >= 0 && layer < static_cast<int>(LAYERMAX));
 
