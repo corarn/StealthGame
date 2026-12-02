@@ -22,15 +22,17 @@ void GameScene::Init()
 //----------------------------------------------------------------------------
 //! 1フレームぶんのシーン内の状態の更新
 //----------------------------------------------------------------------------
-void GameScene::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
+void GameScene::Update(std::uint64_t deltaTimeMicrosec)
 {
+    SceneBase::Update(deltaTimeMicrosec);
 }
 
 //----------------------------------------------------------------------------
 //! ゲームオブジェクトの描画
 //----------------------------------------------------------------------------
-void GameScene::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
+void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
 {
+    SceneBase::Draw(deltaTimeMicrosec);
 }
 
 //----------------------------------------------------------------------------

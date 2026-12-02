@@ -22,12 +22,12 @@ public:
     virtual void Init() override;
 
     //  1フレームぶんのシーン内の状態の更新
-    //! @param [in] deltaTimeMicrosec (未使用) IScene::Update と同じ形にするための引数
-    virtual void Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+    //! @param [in] deltaTimeMicrosec 前のフレームからの経過時間（マイクロ秒）
+    virtual void Update(std::uint64_t deltaTimeMicrosec) override;
 
     //  ゲームオブジェクトの描画
-    //! @param [in] deltaTimeMicrosec (未使用) IScene::Draw と同じ形にするための引数
-    virtual void Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+    //! @param [in] deltaTimeMicrosec 前のフレームからの経過時間（マイクロ秒）
+    virtual void Draw(std::uint64_t deltaTimeMicrosec) override;
 
     //  シーンを抜けるときのリソースの解放
     virtual void Dispose() override;

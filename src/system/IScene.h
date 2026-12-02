@@ -38,6 +38,9 @@ protected:
 public:
 	Camera* getcamera() { return m_camera.get(); }
 
+	virtual void Update(std::uint64_t deltaTimeMicrosec) override;
+	virtual void Draw(std::uint64_t deltaTimeMicrosec) override;
+
 	template <typename T>
 	T* AddGameObject(int layer)
 	{
