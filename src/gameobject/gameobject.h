@@ -31,7 +31,7 @@ public:
 	}
 
 	void Destroy() { m_destroyed = true; }
-	bool isDestroyed() const { return m_destroyed; }
+	bool IsDestroyed() const { return m_destroyed; }
 
 protected:
 	bool	m_destroyed = false;
