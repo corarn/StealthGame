@@ -3,9 +3,11 @@
 //! @brief ゲーム本編のシーン GameScene の実装
 //----------------------------------------------------------------------------
 #include "GameScene.h"
+
 #include "../../gameobject/gameobject.h"       // m_gameobjects の std::unique_ptr<GameObject> の破棄に必要
 #include "../../system/SceneClassFactory.h"    // REGISTER_CLASS
-#include "../objects/Player.h"
+
+#include "../objects/Player.h"                 // AddGameObject<Player> で作るため
 
 // 文字列 "GameScene" からこのクラスを生成するための登録
 // ヘッダーに書くと、include した cpp の数だけ登録されるため cpp に置く
@@ -24,6 +26,7 @@ void GameScene::Init()
 //----------------------------------------------------------------------------
 void GameScene::Update(std::uint64_t deltaTimeMicrosec)
 {
+    // ゲームオブジェクトの更新と追加待ちの反映は SceneBase::Update で行うため、GameScene だけの処理より先に呼ぶ。呼び忘れた場合、ゲームオブジェクトの Update が1回も呼ばれない
     SceneBase::Update(deltaTimeMicrosec);
 }
 
@@ -32,6 +35,7 @@ void GameScene::Update(std::uint64_t deltaTimeMicrosec)
 //----------------------------------------------------------------------------
 void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
 {
+    // ゲームオブジェクトの描画は SceneBase::Draw で行うため、GameScene だけの描画より先に呼ぶ。後から描いた物が手前に重なる
     SceneBase::Draw(deltaTimeMicrosec);
 }
 
