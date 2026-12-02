@@ -3,9 +3,9 @@
 //! @brief ゲーム本編のシーン GameScene の実装
 //----------------------------------------------------------------------------
 #include "GameScene.h"
-
 #include "../../gameobject/gameobject.h"       // m_gameobjects の std::unique_ptr<GameObject> の破棄に必要
 #include "../../system/SceneClassFactory.h"    // REGISTER_CLASS
+#include "../objects/Player.h"
 
 // 文字列 "GameScene" からこのクラスを生成するための登録
 // ヘッダーに書くと、include した cpp の数だけ登録されるため cpp に置く
@@ -16,6 +16,7 @@ REGISTER_CLASS(GameScene)
 //----------------------------------------------------------------------------
 void GameScene::Init()
 {
+    AddGameObject<Player>(/* layer = */ 0);
 }
 
 //----------------------------------------------------------------------------
