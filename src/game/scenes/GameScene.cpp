@@ -8,6 +8,7 @@
 #include "../../system/SceneClassFactory.h"    // REGISTER_CLASS
 
 #include "../camera/FollowCamera.h"            // AddGameObject<FollowCamera> で作るため
+#include "../lighting/DirectionalLight.h"      // AddGameObject<DirectionalLight> で作るため
 #include "../objects/Player.h"                 // AddGameObject<Player> で作るため
 
 // 文字列 "GameScene" からこのクラスを生成するための登録
@@ -19,8 +20,9 @@ REGISTER_CLASS(GameScene)
 //----------------------------------------------------------------------------
 void GameScene::Init()
 {
-    // SceneBase::Draw はレイヤー 0 から順に呼ぶ。視点は何かを描く前に GPU へ送る必要があるため、カメラはレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
+    // SceneBase::Draw はレイヤー 0 から順に呼ぶ。視点と光は何かを描く前に GPU へ送る必要があるため、カメラと光はレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
     AddGameObject<FollowCamera>(/* layer = */ 0);
+    AddGameObject<DirectionalLight>(/* layer = */ 0);
     AddGameObject<Player>(/* layer = */ 1);
 }
 
