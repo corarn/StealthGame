@@ -7,6 +7,7 @@
 #include "../../gameobject/gameobject.h"       // m_gameobjects の std::unique_ptr<GameObject> の破棄に必要
 #include "../../system/SceneClassFactory.h"    // REGISTER_CLASS
 
+#include "../camera/FollowCamera.h"            // AddGameObject<FollowCamera> で作るため
 #include "../objects/Player.h"                 // AddGameObject<Player> で作るため
 
 // 文字列 "GameScene" からこのクラスを生成するための登録
@@ -18,7 +19,9 @@ REGISTER_CLASS(GameScene)
 //----------------------------------------------------------------------------
 void GameScene::Init()
 {
-    AddGameObject<Player>(/* layer = */ 0);
+    // SceneBase::Draw はレイヤー 0 から順に呼ぶ。視点は何かを描く前に GPU へ送る必要があるため、カメラはレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
+    AddGameObject<FollowCamera>(/* layer = */ 0);
+    AddGameObject<Player>(/* layer = */ 1);
 }
 
 //----------------------------------------------------------------------------
