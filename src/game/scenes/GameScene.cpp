@@ -10,6 +10,7 @@
 #include "../camera/FollowCamera.h"            // AddGameObject<FollowCamera> で作るため
 #include "../lighting/DirectionalLight.h"      // AddGameObject<DirectionalLight> で作るため
 #include "../objects/Player.h"                 // AddGameObject<Player> で作るため
+#include "../objects/Stage.h"                  // AddGameObject<Stage> で作るため
 
 // 文字列 "GameScene" からこのクラスを生成するための登録
 // ヘッダーに書くと、include した cpp の数だけ登録されるため cpp に置く
@@ -40,6 +41,7 @@ void GameScene::Init()
     // SceneBase::Draw はレイヤー 0 から順に呼ぶ。視点と光は何かを描く前に GPU へ送る必要があるため、カメラと光はレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
     AddGameObject<FollowCamera>(/* layer = */ 0);
     AddGameObject<DirectionalLight>(/* layer = */ 0);
+    AddGameObject<Stage>(/* layer = */ 1);
     Player* player = AddGameObject<Player>(/* layer = */ 1);
 
     const SRT playerSpawnSrt

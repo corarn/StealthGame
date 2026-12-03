@@ -143,6 +143,7 @@
     <ClInclude Include="src\game\lighting\DirectionalLight.h" />
     <ClInclude Include="src\game\objects\Character.h" />
     <ClInclude Include="src\game\objects\Player.h" />
+    <ClInclude Include="src\game\objects\Stage.h" />
     <ClInclude Include="src\game\scenes\GameScene.h" />
     <ClInclude Include="src\fpscontrol.h" />
     <ClInclude Include="src\game.h" />
@@ -218,6 +219,7 @@
     <ClCompile Include="src\game\lighting\DirectionalLight.cpp" />
     <ClCompile Include="src\game\objects\Character.cpp" />
     <ClCompile Include="src\game\objects\Player.cpp" />
+    <ClCompile Include="src\game\objects\Stage.cpp" />
     <ClCompile Include="src\game\scenes\GameScene.cpp" />
     <ClCompile Include="src\game.cpp" />
     <ClCompile Include="src\main.cpp" />
