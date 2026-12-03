@@ -15,6 +15,23 @@
 // ヘッダーに書くと、include した cpp の数だけ登録されるため cpp に置く
 REGISTER_CLASS(GameScene)
 
+namespace
+{
+    //============================================================================
+    //! @name プレイヤーの出現
+    //============================================================================
+    //!@{
+
+    //! stage.json の playerSpawn.pos の値。ステージの南西の角にある入口
+    constexpr Vector3 PLAYER_SPAWN_POSITION = Vector3(-41.0f, 0.0f, -31.0f);
+
+    //! stage.json の playerSpawn.yaw の値。入口からステージの中央へ向く角度
+    constexpr float PLAYER_SPAWN_YAW_RAD = DirectX::XMConvertToRadians(45.0f);
+
+    //!@}
+
+}    // namespace
+
 //----------------------------------------------------------------------------
 //! シーンに切り替えたときの準備
 //----------------------------------------------------------------------------
@@ -23,7 +40,14 @@ void GameScene::Init()
     // SceneBase::Draw はレイヤー 0 から順に呼ぶ。視点と光は何かを描く前に GPU へ送る必要があるため、カメラと光はレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
     AddGameObject<FollowCamera>(/* layer = */ 0);
     AddGameObject<DirectionalLight>(/* layer = */ 0);
-    AddGameObject<Player>(/* layer = */ 1);
+    Player* player = AddGameObject<Player>(/* layer = */ 1);
+
+    const SRT playerSpawnSrt
+    {
+        .rot = Vector3(0.0f, PLAYER_SPAWN_YAW_RAD, 0.0f),    // y 軸まわりの回転だけで、体は傾けない
+        .pos = PLAYER_SPAWN_POSITION,                        // 足元の位置。y は床の高さ 0
+    };
+    player->setSRT(playerSpawnSrt);
 }
 
 //----------------------------------------------------------------------------

@@ -6,6 +6,10 @@
 
 #include "Character.h"    // 基底クラス Character
 
+#include <memory>         // 値メンバー m_renderer の型 std::unique_ptr
+
+class CGmdlMeshRenderer;
+
 //============================================================================
 //! プレイヤーが操作するキャラクター
 //============================================================================
@@ -20,6 +24,9 @@ public:
     //  所有者のシーンを指定した生成
     //! @param [in] owningScene このプレイヤーの所有者であるシーン。nullptr は渡さない
     explicit Player(SceneBase* owningScene);
+
+    //  m_renderer の破棄。CGmdlMeshRenderer の完全な型が必要なため、定義は Player.cpp に置く
+    virtual ~Player() override;
 
     //!@}
     //--------------------------------------------------------------
@@ -40,6 +47,16 @@ public:
 
     //  シーンから消えるときの後片付け
     virtual void Dispose() override;
+
+    //!@}
+    //--------------------------------------------------------------
+    //! @name 見た目
+    //--------------------------------------------------------------
+    //!@{
+
+private:
+    //! playerPBR.gmdl から作った描画用のデータ。読み込みに失敗した場合は nullptr のままで、何も描かない
+    std::unique_ptr<CGmdlMeshRenderer> m_renderer = nullptr;
 
     //!@}
 };
