@@ -9,3 +9,6 @@ imgui.ini
 # 企画シートは自分用のメモなので git に入れない（Obsidian に反映して残す）
 # devlog は「何をなぜ決めたか」をコードの履歴と一緒に残したいので git に入れる
 docs/企画シート.md
+
+# Doxygen が毎回作り直す説明書と警告のファイル（Doxyfile だけを git に入れる）
+docs/doxygen/

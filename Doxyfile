@@ -1,0 +1,28 @@
+# 自分のコード（src/game）の説明書を作る設定。このファイルがあるフォルダで doxygen Doxyfile を実行する
+# ここに書いていない項目は Doxygen の既定値が使われる
+
+PROJECT_NAME           = "StealthGame"
+OUTPUT_LANGUAGE        = Japanese
+
+# 土台（src/system など）は授業の形でコメントしていないので入れず、自分が設計したコードだけにする
+INPUT                  = src/game
+FILE_PATTERNS          = *.h *.cpp
+RECURSIVE              = YES
+
+# 出力は毎回作り直されるので git に入れない（.gitignore の docs/doxygen/）
+OUTPUT_DIRECTORY       = docs/doxygen
+WARN_LOGFILE           = docs/doxygen/doxygen_warnings.txt
+GENERATE_LATEX         = NO
+
+# 授業のコメントルールに合わせる設定。//! の1行目を要約にする・@detail を Doxygen の @details として読む
+QT_AUTOBRIEF           = YES
+ALIASES                = "detail=@details"
+
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+SORT_MEMBER_DOCS       = NO
+SOURCE_BROWSER         = YES
+
+# Graphviz で継承図・include の図を描く
+HAVE_DOT               = YES
+DOT_IMAGE_FORMAT       = svg
