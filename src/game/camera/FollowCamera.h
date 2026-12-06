@@ -78,7 +78,12 @@ private:
     //! 上から見たカメラの左右の向き（Yaw）。0 で +Z を向き、増えると上から見て右回り。マウスの左右で変わる
     float m_yawRad = 0.0f;
 
-    //! マウスを1ドット動かしたときに回る角度。手首をさっと振る 600 ドットで 90° 回る。TODO: 画面で触って決め直し、手順6で ImGui のスライダーから変えられるようにする
+    //! 上下の向き（Pitch）。0 で水平、＋で上を見る。マウスの上下で変わる。最初は 12° 見下ろす。
+    //! TODO: TARGET_ARM_LENGTH と一緒に決め直す
+    float m_pitchRad = DirectX::XMConvertToRadians(-12.0f);
+
+    //! マウスを1ドット動かしたときに回る角度。左右と上下で同じ値を使う。手首をさっと振る 600 ドットで 90° 回る。
+    //! TODO: 画面で触って決め直し、 ImGui のスライダーから変えられるようにする
     float m_mouseSensitivityRadPerDot = DirectX::XMConvertToRadians(0.15f);
 
     //!@}
