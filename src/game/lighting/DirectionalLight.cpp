@@ -42,10 +42,22 @@ void DirectionalLight::Init()
 {
     m_light = LIGHT
     {
-        .Enable    = TRUE,                                                       // FALSE の場合、シェーダー側で光の計算が行われない
-        .Direction = Vector4(LIGHT_DIRECTION.x, LIGHT_DIRECTION.y, LIGHT_DIRECTION.z, 0.0f),    // 位置ではなく向きなので w は 0
-        .Diffuse   = Color(LIGHT_COLOR.x * INTENSITY, LIGHT_COLOR.y * INTENSITY, LIGHT_COLOR.z * INTENSITY, 1.0f),    // 色と強さを掛けた値をシェーダーへ渡す取り決め
-        .Ambient   = Color(AMBIENT, AMBIENT, AMBIENT, 1.0f),                     // 色の偏りを付けない灰色
+        .Enable    = TRUE,              // FALSE の場合、シェーダー側で光の計算が行われない
+        .Direction = Vector4(           // 位置ではなく向きなので w は 0
+            LIGHT_DIRECTION.x,
+            LIGHT_DIRECTION.y,
+            LIGHT_DIRECTION.z,
+            0.0f),
+        .Diffuse   = Color(             // 色と強さを掛けた値をシェーダーへ渡す取り決め
+            LIGHT_COLOR.x * INTENSITY,
+            LIGHT_COLOR.y * INTENSITY,
+            LIGHT_COLOR.z * INTENSITY,
+            1.0f),
+        .Ambient   = Color(             // 色の偏りを付けない灰色
+            AMBIENT,
+            AMBIENT,
+            AMBIENT,
+            1.0f),
     };
 }
 

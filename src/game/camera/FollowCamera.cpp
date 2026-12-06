@@ -17,10 +17,12 @@ namespace
     //============================================================================
     //!@{
 
-    //! 足元から注視点までのずれ（メートル）。UE の USpringArmComponent::TargetOffset に当たる。高さはプレイヤーの身長 1.78m の 9 割で、頭の高さ
+    //! 足元から注視点までのずれ（メートル）。UE の USpringArmComponent::TargetOffset に当たる。
+    //! 高さはプレイヤーの身長 1.78m の 9 割で、頭の高さ
     constexpr Vector3 TARGET_OFFSET = Vector3(0.0f, 1.6f, 0.0f);
 
-    //! 注視点からカメラまでの距離（メートル）。UE の USpringArmComponent::TargetArmLength に当たる。TODO: この値では足元が画面の下で切れるため、歩けるようになってから画面を見て決め直す
+    //! 注視点からカメラまでの距離（メートル）。UE の USpringArmComponent::TargetArmLength に当たる。
+    //! TODO: この値では足元が画面の下で切れるため、歩けるようになってから画面を見て決め直す
     constexpr float TARGET_ARM_LENGTH = 2.9f;
 
     //! 見下ろす角度。正の値で上から見下ろす。TODO: TARGET_ARM_LENGTH と一緒に決め直す
@@ -73,9 +75,12 @@ void FollowCamera::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
     {
         // m_yawRad の向きの真後ろから映すため、前方向を PITCH_RAD だけ下へ傾けた視線を、注視点から逆向きに TARGET_ARM_LENGTH だけ戻った位置に置く
         // 前方向は向き m_yawRad のとき (sin, 0, cos)。0 のとき +Z
-        const SRT playerSrt = player->getSRT();
-        const Vector3 pivot = playerSrt.pos + TARGET_OFFSET;
-        const Vector3 viewForward = Vector3(std::sin(m_yawRad) * std::cos(PITCH_RAD), -std::sin(PITCH_RAD), std::cos(m_yawRad) * std::cos(PITCH_RAD));
+        const SRT playerSrt       = player->getSRT();
+        const Vector3 pivot       = playerSrt.pos + TARGET_OFFSET;
+        const Vector3 viewForward = Vector3(
+            std ::sin(m_yawRad) * std::cos(PITCH_RAD),
+            -std::sin(PITCH_RAD),
+            std ::cos(m_yawRad) * std::cos(PITCH_RAD));
 
         m_camera.SetPosition(pivot - viewForward * TARGET_ARM_LENGTH);
         m_camera.SetLookat(pivot);
