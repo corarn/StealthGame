@@ -8,6 +8,7 @@
 #include <iostream>    // std::cout
 
 #include "../objects/Player.h"    // GetGameObject<Player> の型の判定に完全な型が必要
+#include "../../system/Inputmanager.h"    // マウスの動いた量を読む CInputManager
 
 namespace
 {
@@ -55,6 +56,10 @@ void FollowCamera::Init()
 void FollowCamera::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
     // 映す位置は Draw で決める。理由は FollowCamera のクラスの解説にある
+    // 向きはプレイヤーの位置を使わないので、Update で変えてよい
+    // マウスの量は「このフレームで手が動いた量」なので、WASD の移動と違って時間を掛けない。掛けると、1秒に30回の画面では60回の画面の2倍回ってしまう
+    const CInputManager& input = CInputManager::GetInstance();
+    m_yawRad += static_cast<float>(input.GetMouseDeltaX()) * m_mouseSensitivityRadPerDot;
 }
 
 //----------------------------------------------------------------------------
@@ -66,12 +71,11 @@ void FollowCamera::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
     const Player* player = m_ownerscene->GetGameObject<Player>();
     if (player != nullptr)
     {
-        // プレイヤーの向きの真後ろから映すため、前方向を PITCH_RAD だけ下へ傾けた視線を、注視点から逆向きに TARGET_ARM_LENGTH だけ戻った位置に置く
-        // 前方向は向き yawRad のとき (sin, 0, cos)。0 のとき +Z
+        // m_yawRad の向きの真後ろから映すため、前方向を PITCH_RAD だけ下へ傾けた視線を、注視点から逆向きに TARGET_ARM_LENGTH だけ戻った位置に置く
+        // 前方向は向き m_yawRad のとき (sin, 0, cos)。0 のとき +Z
         const SRT playerSrt = player->getSRT();
         const Vector3 pivot = playerSrt.pos + TARGET_OFFSET;
-        const float yawRad = playerSrt.rot.y;
-        const Vector3 viewForward = Vector3(std::sin(yawRad) * std::cos(PITCH_RAD), -std::sin(PITCH_RAD), std::cos(yawRad) * std::cos(PITCH_RAD));
+        const Vector3 viewForward = Vector3(std::sin(m_yawRad) * std::cos(PITCH_RAD), -std::sin(PITCH_RAD), std::cos(m_yawRad) * std::cos(PITCH_RAD));
 
         m_camera.SetPosition(pivot - viewForward * TARGET_ARM_LENGTH);
         m_camera.SetLookat(pivot);
@@ -89,4 +93,12 @@ void FollowCamera::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 void FollowCamera::Dispose()
 {
     // m_camera と m_environment は FollowCamera と一緒に破棄されるため、ここで解放するものはない
+}
+
+//----------------------------------------------------------------------------
+//! 左右の向きの指定
+//----------------------------------------------------------------------------
+void FollowCamera::SetYawRad(float yawRad)
+{
+    m_yawRad = yawRad;
 }
