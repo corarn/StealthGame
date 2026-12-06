@@ -165,4 +165,6 @@ public:
 	//==========================================================================
 	int GetMouseX() const { return CDirectInput::GetInstance().GetMousePosX(); }
 	int GetMouseY() const { return CDirectInput::GetInstance().GetMousePosY(); }
+	int GetMouseDeltaX() const { return CDirectInput::GetInstance().GetMouseDeltaX(); }
+	int GetMouseDeltaY() const { return CDirectInput::GetInstance().GetMouseDeltaY(); }
 };
