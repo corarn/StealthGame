@@ -38,8 +38,8 @@ public:
     virtual void Init() override;
 
     //  1フレームぶんの状態の更新
-    //! @param [in] deltaTimeMicrosec (未使用) GameObject::Update と同じ形にするための引数
-    virtual void Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+    //! @param [in] deltaTimeMicrosec 前のフレームからの経過時間（マイクロ秒）
+    virtual void Update(std::uint64_t deltaTimeMicrosec) override;
 
     //  プレイヤーの描画
     //! @param [in] deltaTimeMicrosec (未使用) GameObject::Draw と同じ形にするための引数
@@ -57,6 +57,19 @@ public:
 private:
     //! playerPBR.gmdl から作った描画用のデータ。読み込みに失敗した場合は nullptr のままで、何も描かない
     std::unique_ptr<CGmdlMeshRenderer> m_renderer = nullptr;
+
+    //!@}
+    //--------------------------------------------------------------
+    //! @name 移動
+    //--------------------------------------------------------------
+    //!@{
+
+    //  WASD キーの入力からの移動の向きの読み取り
+    //! @return 長さ1の向き。どのキーも押していない場合と、逆向きのキーだけを同時に押した場合は長さ0
+    Vector3 ReadMoveDirection() const;
+
+    //! 歩く速さ（メートル毎秒）。人がふだん歩く速さ（約1.4m/s）に合わせた。TODO: 手順6で ImGui のスライダーから決め直す
+    float m_walkSpeedPerSec = 1.4f;
 
     //!@}
 };

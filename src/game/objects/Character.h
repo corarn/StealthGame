@@ -16,4 +16,11 @@ public:
     //  所有者のシーンを指定した生成
     //! @param [in] owningScene このキャラクターの所有者であるシーン。nullptr は渡さない
     explicit Character(SceneBase* owningScene);
+
+protected:
+    //  向きと速さを指定した位置の移動
+    //! @param [in] direction    移動の向き。長さ1か、止まるときは長さ0
+    //! @param [in] speedPerSec  1秒あたりに進む距離（メートル）
+    //! @param [in] deltaTimeSec 前のフレームからの経過時間（秒）
+    void MoveInDirection(const Vector3& direction, float speedPerSec, float deltaTimeSec);
 };

@@ -4,11 +4,14 @@
 //----------------------------------------------------------------------------
 #include "Player.h"
 
+#include <cfloat>      // FLT_EPSILON
+#include <chrono>      // マイクロ秒から秒への変換
 #include <iostream>    // std::cout
 
 #include "../../system/CGmdlMesh.h"            // モデルファイルの読み込み
 #include "../../system/CGmdlMeshRenderer.h"    // m_renderer の作成と破棄に完全な型が必要
 #include "../../system/CShader.h"              // ShaderManager に登録するシェーダーの型
+#include "../../system/Inputmanager.h"         // キー入力の CInputManager と、DIK_W などのキー番号
 #include "../../system/meshmanager.h"          // ShaderManager
 #include "../../system/renderer.h"             // Renderer::SetWorldMatrix
 
@@ -71,8 +74,46 @@ void Player::Init()
 //----------------------------------------------------------------------------
 //! 1フレームぶんの状態の更新
 //----------------------------------------------------------------------------
-void Player::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
+void Player::Update(std::uint64_t deltaTimeMicrosec)
 {
+    // 土台から届く時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられる秒の小数に直す
+    const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
+
+    MoveInDirection(ReadMoveDirection(), m_walkSpeedPerSec, deltaTimeSec);
+}
+
+//----------------------------------------------------------------------------
+//! WASD キーの入力からの移動の向きの読み取り
+//----------------------------------------------------------------------------
+Vector3 Player::ReadMoveDirection() const
+{
+    const CInputManager& input = CInputManager::GetInstance();
+
+    // 逆向きのキーを同時に押した場合に打ち消し合うよう、代入ではなく足し引きにする
+    Vector3 direction{};
+    if (input.IsKeyPressed(DIK_W))
+    {
+        direction.z += 1.0f;
+    }
+    if (input.IsKeyPressed(DIK_S))
+    {
+        direction.z -= 1.0f;
+    }
+    if (input.IsKeyPressed(DIK_D))
+    {
+        direction.x += 1.0f;
+    }
+    if (input.IsKeyPressed(DIK_A))
+    {
+        direction.x -= 1.0f;
+    }
+
+    // 斜めのときに速くならないよう長さを1にそろえる。長さ0は向きが無く長さ1にできないため、そのまま返す
+    if (direction.LengthSquared() >= FLT_EPSILON)
+    {
+        direction.Normalize();
+    }
+    return direction;
 }
 
 //----------------------------------------------------------------------------

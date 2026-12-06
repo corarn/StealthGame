@@ -11,3 +11,12 @@ Character::Character(SceneBase* owningScene)
     : GameObject(owningScene)
 {
 }
+
+//----------------------------------------------------------------------------
+//! 向きと速さを指定した位置の移動
+//----------------------------------------------------------------------------
+void Character::MoveInDirection(const Vector3& direction, float speedPerSec, float deltaTimeSec)
+{
+    // 経過時間を掛けて、フレームレートが変わっても1秒に進む距離をそろえる
+    m_srt.pos += direction * speedPerSec * deltaTimeSec;
+}
