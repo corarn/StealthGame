@@ -6,8 +6,10 @@
 
 #include <cfloat>      // FLT_EPSILON
 #include <chrono>      // マイクロ秒から秒への変換
+#include <cmath>       // std::sin、std::cos
 #include <iostream>    // std::cout
 
+#include "../input/LookController.h"           // GetGameObject<LookController> の型の判定と、向きの読み取りに完全な型が必要
 #include "../../system/CGmdlMesh.h"            // モデルファイルの読み込み
 #include "../../system/CGmdlMeshRenderer.h"    // m_renderer の作成と破棄に完全な型が必要
 #include "../../system/CShader.h"              // ShaderManager に登録するシェーダーの型
@@ -79,7 +81,22 @@ void Player::Update(std::uint64_t deltaTimeMicrosec)
     // 土台から届く時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられる秒の小数に直す
     const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
 
-    MoveInDirection(ReadMoveDirection(), m_walkSpeedPerSec, deltaTimeSec);
+    // 見る向きがわからないと画面の奥がどちらか決まらないため、LookController がいないフレームは歩かない
+    const LookController* lookController = m_ownerscene->GetGameObject<LookController>();
+    if (lookController == nullptr)
+    {
+        return;
+    }
+
+    // W で画面の奥へ進むよう、キーの向きを、見る向き（Yaw）の前と右に置き換える。
+    // 前と右は Y が 0 で長さ 1、しかも直角なので、斜めに押しても長さ 1 のまま（正規化し直さなくてよい）
+    const float   yawRad         = lookController->GetYawRad();
+    const Vector3 forward        = Vector3(std::sin(yawRad), 0.0f, std::cos(yawRad));
+    const Vector3 right          = Vector3(std::cos(yawRad), 0.0f, -std::sin(yawRad));
+    const Vector3 inputDirection = ReadMoveDirection();
+    const Vector3 moveDirection  = forward * inputDirection.z + right * inputDirection.x;
+
+    MoveInDirection(moveDirection, m_walkSpeedPerSec, deltaTimeSec);
 }
 
 //----------------------------------------------------------------------------
