@@ -20,6 +20,9 @@ public:
 	virtual void Draw(uint64_t delta) = 0;
 	virtual void Init() = 0;
 	virtual void Dispose() = 0;
+
+	// 調整用の窓（ImGui）への表示。SceneManager::DrawDebugUI が今のシーンにだけ呼ぶ
+	virtual void DrawDebugUI() {}
 };
 
 class SceneBase : public IScene {
@@ -40,6 +43,7 @@ public:
 
 	virtual void Update(std::uint64_t deltaTimeMicrosec) override;
 	virtual void Draw(std::uint64_t deltaTimeMicrosec) override;
+	virtual void DrawDebugUI() override;
 
 	template <typename T>
 	T* AddGameObject(int layer)

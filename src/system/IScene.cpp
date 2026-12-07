@@ -5,6 +5,14 @@
 #include "IScene.h"
 
 #include "../gameobject/gameobject.h"    // GameObject の関数を呼ぶために必要。gameobject.h が IScene.h を読んでいるため、IScene.h ではなくここで読む
+#include "imgui/imgui.h"                 // ImGui::Begin・ImGui::End
+
+namespace
+{
+    //! 調整用の窓の名前。土台の DebugUI::Render が出す "Debug Information" の窓と分ける
+    constexpr const char* DEBUG_WINDOW_NAME = "Tuning";
+
+}    // namespace
 
 //----------------------------------------------------------------------------
 //! すべてのゲームオブジェクトの1フレームぶんの更新と、消す物・作った物の反映
@@ -66,4 +74,21 @@ void SceneBase::Draw(std::uint64_t deltaTimeMicrosec)
             object->Draw(deltaTimeMicrosec);
         }
     }
+}
+
+//----------------------------------------------------------------------------
+//! すべてのゲームオブジェクトの、調整用の窓への表示
+//----------------------------------------------------------------------------
+void SceneBase::DrawDebugUI()
+{
+    // 全員のつまみを1つの窓に並べるため、窓を開く・閉じるのはシーンの1か所だけにし、ゲームオブジェクトはつまみを並べるだけにする
+    ImGui::Begin(DEBUG_WINDOW_NAME);
+    for (ObjectList& objectList : m_gameobjects)
+    {
+        for (std::unique_ptr<GameObject>& object : objectList)
+        {
+            object->DrawDebugUI();
+        }
+    }
+    ImGui::End();
 }

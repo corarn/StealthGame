@@ -33,6 +33,12 @@ void SceneManager::Draw(uint64_t deltatime)
 	m_scenes[m_currentSceneName]->Draw(deltatime);
 }
 
+// 今のシーンの、調整用の窓への表示
+void SceneManager::DrawDebugUI()
+{
+	m_scenes[m_currentSceneName]->DrawDebugUI();
+}
+
 void SceneManager::Update(uint64_t deltatime)
 {
 	// 現在のシーンを更新

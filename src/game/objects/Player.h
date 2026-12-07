@@ -48,6 +48,9 @@ public:
     //  シーンから消えるときの後片付け
     virtual void Dispose() override;
 
+    //  歩く・走る・回る割合のつまみの表示
+    virtual void DrawDebugUI() override;
+
     //!@}
     //--------------------------------------------------------------
     //! @name 見た目

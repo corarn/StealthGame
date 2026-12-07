@@ -13,6 +13,7 @@
 #include "../../system/CGmdlMesh.h"            // モデルファイルの読み込み
 #include "../../system/CGmdlMeshRenderer.h"    // m_renderer の作成と破棄に完全な型が必要
 #include "../../system/CShader.h"              // ShaderManager に登録するシェーダーの型
+#include "../../system/imgui/imgui.h"          // ImGui::SliderFloat
 #include "../../system/Inputmanager.h"         // キー入力の CInputManager と、DIK_W などのキー番号
 #include "../../system/meshmanager.h"          // ShaderManager
 #include "../../system/renderer.h"             // Renderer::SetWorldMatrix
@@ -29,6 +30,21 @@ namespace
 
     //! ShaderManager に登録する名前。同じシェーダーを使うほかのゲームオブジェクトと名前をそろえる
     constexpr const char* SHADER_KEY = "Pbr";
+
+    //!@}
+    //============================================================================
+    //! @name 調整用のつまみの端
+    //============================================================================
+    //!@{
+
+    //! つまみで選べる一番遅い速さ（メートル毎秒）。0 だと動かなくなり、触って確かめられなくなるため
+    constexpr float MIN_MOVE_SPEED_PER_SEC = 0.5f;
+
+    //! つまみで選べる一番速い速さ（メートル毎秒）。人が全力で走る約 8m/s まで試せるようにした
+    constexpr float MAX_MOVE_SPEED_PER_SEC = 8.0f;
+
+    //! つまみで選べる一番小さい回る割合。0 だと体が回らなくなるため
+    constexpr float MIN_TURN_RATE_PER_FRAME = 0.05f;
 
     //!@}
 
@@ -167,4 +183,18 @@ void Player::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 void Player::Dispose()
 {
     // m_renderer はデストラクターで破棄されるため、ここで解放するものはない
+}
+
+//----------------------------------------------------------------------------
+//! 調整用の窓への、歩く・走る・回る割合のつまみの表示
+//----------------------------------------------------------------------------
+void Player::DrawDebugUI()
+{
+    ImGui::SeparatorText("Player");
+
+    // 端を決まった数にし、どのつまみを動かしてもほかのつまみが動かないようにする。歩くと走るは同じ幅なので、つまみの位置をそのまま見比べられる
+    // AlwaysClamp：Ctrl+クリックで数字を打ったときも、端の外に出さない
+    ImGui::SliderFloat("Walk Speed (m/s)",   &m_walkSpeedPerSec,  MIN_MOVE_SPEED_PER_SEC,  MAX_MOVE_SPEED_PER_SEC, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("Run Speed (m/s)",    &m_runSpeedPerSec,   MIN_MOVE_SPEED_PER_SEC,  MAX_MOVE_SPEED_PER_SEC, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("Turn Rate (/frame)", &m_turnRatePerFrame, MIN_TURN_RATE_PER_FRAME, 1.0f,                   "%.2f", ImGuiSliderFlags_AlwaysClamp);
 }

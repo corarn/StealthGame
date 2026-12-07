@@ -22,6 +22,10 @@ void gameinit()
 	// デバッグUIの初期化
 	DebugUI::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
 
+	// 今のシーンのゲームオブジェクトに、調整用の窓を描かせる
+	// DebugUI には登録を消す関数がないため、ゲームオブジェクトではなく static の関数を1回だけ登録し、シーンが変わっても消えた物を呼ばないようにする
+	DebugUI::RedistDebugFunction(SceneManager::DrawDebugUI);
+
 	// シーンマネージャの初期化
 	SceneManager::Init();
 

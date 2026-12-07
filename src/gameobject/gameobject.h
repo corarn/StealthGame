@@ -18,6 +18,10 @@ public:
 	virtual void Init() = 0;
 	virtual void Dispose() = 0;
 
+	// 調整用の窓（ImGui）に、つまみなどを出す。SceneBase::DrawDebugUI が毎フレーム全員に呼ぶ。
+	// 出すものがある物だけ override する（何も出さない物のほうが多いので、= 0 にせず中身を空にする）
+	virtual void DrawDebugUI() {}
+
 	SRT getSRT() const{
 		return m_srt;
 	}
