@@ -140,6 +140,7 @@
   <ItemGroup>
     <ClInclude Include="src\Application.h" />
     <ClInclude Include="src\game\camera\FollowCamera.h" />
+    <ClInclude Include="src\game\input\LookController.h" />
     <ClInclude Include="src\game\lighting\DirectionalLight.h" />
     <ClInclude Include="src\game\objects\Character.h" />
     <ClInclude Include="src\game\objects\Player.h" />
@@ -216,6 +217,7 @@
   <ItemGroup>
     <ClCompile Include="src\Application.cpp" />
     <ClCompile Include="src\game\camera\FollowCamera.cpp" />
+    <ClCompile Include="src\game\input\LookController.cpp" />
     <ClCompile Include="src\game\lighting\DirectionalLight.cpp" />
     <ClCompile Include="src\game\objects\Character.cpp" />
     <ClCompile Include="src\game\objects\Player.cpp" />

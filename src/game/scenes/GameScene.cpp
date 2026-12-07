@@ -8,6 +8,7 @@
 #include "../../system/SceneClassFactory.h"    // REGISTER_CLASS
 
 #include "../camera/FollowCamera.h"            // AddGameObject<FollowCamera> で作るため
+#include "../input/LookController.h"           // AddGameObject<LookController> で作るため
 #include "../lighting/DirectionalLight.h"      // AddGameObject<DirectionalLight> で作るため
 #include "../objects/Player.h"                 // AddGameObject<Player> で作るため
 #include "../objects/Stage.h"                  // AddGameObject<Stage> で作るため
@@ -39,7 +40,9 @@ namespace
 void GameScene::Init()
 {
     // SceneBase::Draw はレイヤー 0 から順に呼ぶ。視点と光は何かを描く前に GPU へ送る必要があるため、カメラと光はレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
-    FollowCamera* camera = AddGameObject<FollowCamera>(/* layer = */ 0);
+    // LookController は、プレイヤーがこのフレームのマウスを反映した向きを読めるよう、プレイヤーより先に Update が呼ばれるレイヤー 0 に入れる
+    LookController* lookController = AddGameObject<LookController>(/* layer = */ 0);
+    AddGameObject<FollowCamera>(/* layer = */ 0);
     AddGameObject<DirectionalLight>(/* layer = */ 0);
     AddGameObject<Stage>(/* layer = */ 1);
     Player* player = AddGameObject<Player>(/* layer = */ 1);
@@ -51,8 +54,8 @@ void GameScene::Init()
     };
     player->setSRT(playerSpawnSrt);
 
-    // カメラはプレイヤーの真後ろから映し始める。出てくる向きを決めているのはシーンなので、カメラの向きもここで渡す
-    camera->SetYawRad(PLAYER_SPAWN_YAW_RAD);
+    // 見る向きをプレイヤーと同じ向きから始め、カメラがプレイヤーの真後ろから映し始めるようにする。出てくる向きを決めているのはシーンなので、見る向きもここで渡す
+    lookController->SetYawRad(PLAYER_SPAWN_YAW_RAD);
 }
 
 //----------------------------------------------------------------------------
