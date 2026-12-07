@@ -97,6 +97,7 @@ void Player::Update(std::uint64_t deltaTimeMicrosec)
     const Vector3 moveDirection  = forward * inputDirection.z + right * inputDirection.x;
 
     MoveInDirection(moveDirection, m_walkSpeedPerSec, deltaTimeSec);
+    TurnToward     (moveDirection, m_turnRatePerFrame);
 }
 
 //----------------------------------------------------------------------------
