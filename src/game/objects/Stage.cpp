@@ -1,6 +1,6 @@
 ﻿//----------------------------------------------------------------------------
 //! @file  Stage.cpp
-//! @brief プレイヤーと敵が動き回る舞台 Stage の実装
+//! @brief プレイヤーと敵が動き回るステージ Stage の実装
 //----------------------------------------------------------------------------
 #include "Stage.h"
 
@@ -63,7 +63,7 @@ void Stage::Init()
         return;
     }
 
-    // 頂点・インデックス・テクスチャは CGmdlMeshRenderer::Init で m_renderer 側へ移るため、mesh は Init を抜けたときに破棄してよい
+    // 頂点・インデックス・テクスチャは CGmdlMeshRenderer::Init で m_renderer 側へ移されるため、mesh は Init を抜けたときに破棄してよい
     m_renderer = std::make_unique<CGmdlMeshRenderer>();
     m_renderer->Init(mesh);
 }

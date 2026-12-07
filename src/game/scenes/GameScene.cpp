@@ -39,7 +39,7 @@ namespace
 //----------------------------------------------------------------------------
 void GameScene::Init()
 {
-    // SceneBase::Draw はレイヤー 0 から順に呼ぶ。視点と光は何かを描く前に GPU へ送る必要があるため、カメラと光はレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
+    // SceneBase::Draw では、レイヤー 0 から順に Draw が呼ばれる。視点と光は何かを描く前に GPU へ送る必要があるため、カメラと光はレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
     // LookController は、プレイヤーがこのフレームのマウスを反映した向きを読めるよう、プレイヤーより先に Update が呼ばれるレイヤー 0 に入れる
     LookController* lookController = AddGameObject<LookController>(/* layer = */ 0);
     AddGameObject<FollowCamera>(/* layer = */ 0);
@@ -54,7 +54,7 @@ void GameScene::Init()
     };
     player->setSRT(playerSpawnSrt);
 
-    // 見る向きをプレイヤーと同じ向きから始め、カメラがプレイヤーの真後ろから映し始めるようにする。出てくる向きを決めているのはシーンなので、見る向きもここで渡す
+    // 見る向きをプレイヤーと同じ向きから始め、カメラがプレイヤーの真後ろから映し始めるようにする。出てくる向きはこのシーンで決めるため、見る向きもここで渡す
     lookController->SetYawRad(PLAYER_SPAWN_YAW_RAD);
 }
 
@@ -81,4 +81,5 @@ void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
 //----------------------------------------------------------------------------
 void GameScene::Dispose()
 {
+    // GameScene だけで持つリソースは無いため、解放するものはない
 }

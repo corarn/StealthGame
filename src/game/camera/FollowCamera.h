@@ -13,7 +13,7 @@
 //! プレイヤーを後ろ上から映すカメラ
 //! @detail ほかのゲームオブジェクトより先に Draw を呼ぶ必要があるため、レイヤー 0 に入れてください。
 //!         映す位置は Update ではなく Draw で決めます。Update はレイヤーの順に呼ばれるため、レイヤー 0 の Update ではプレイヤーが動く前の位置しか読めないからです。
-//!         映す向きは自分では持たず、LookController から読みます。プレイヤーも同じ向きで歩くため、向きはカメラではなく LookController が持ちます。
+//!         映す向きは自分では持たず、LookController から読みます。プレイヤーも同じ向きで歩くため、向きはカメラではなく LookController に置きます。
 //============================================================================
 class FollowCamera : public GameObject
 {
@@ -57,7 +57,7 @@ private:
     //! ビュー行列とプロジェクション行列の作成と、GPU への転送に使うカメラ
     Camera m_camera = {};
 
-    //! PBR シェーダーへカメラの位置と露出を送る定数バッファ。露出は CEnvironmentCube の既定値のまま使う
+    //! カメラの位置と露出を PBR シェーダーへ送るための定数バッファ。露出は CEnvironmentCube の既定値のまま使う
     CEnvironmentCube m_environment = {};
 
     //!@}

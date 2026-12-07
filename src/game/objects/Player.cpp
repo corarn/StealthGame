@@ -84,7 +84,7 @@ void Player::Init()
         return;
     }
 
-    // 頂点・インデックス・テクスチャは CGmdlMeshRenderer::Init で m_renderer 側へ移るため、mesh は Init を抜けたときに破棄してよい
+    // 頂点・インデックス・テクスチャは CGmdlMeshRenderer::Init で m_renderer 側へ移されるため、mesh は Init を抜けたときに破棄してよい
     m_renderer = std::make_unique<CGmdlMeshRenderer>();
     m_renderer->Init(mesh);
 }
@@ -94,7 +94,7 @@ void Player::Init()
 //----------------------------------------------------------------------------
 void Player::Update(std::uint64_t deltaTimeMicrosec)
 {
-    // 土台から届く時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられる秒の小数に直す
+    // 土台から渡される時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられる秒の小数に直す
     const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
 
     // 見る向きがわからないと画面の奥がどちらか決まらないため、LookController が無いフレームは歩かない

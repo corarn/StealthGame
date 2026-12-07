@@ -13,9 +13,20 @@
 class Character : public GameObject
 {
 public:
+    //--------------------------------------------------------------
+    //! @name 初期化
+    //--------------------------------------------------------------
+    //!@{
+
     //  所有者のシーンを指定した生成
     //! @param [in] owningScene このキャラクターの所有者であるシーン。nullptr は渡さない
     explicit Character(SceneBase* owningScene);
+
+    //!@}
+    //--------------------------------------------------------------
+    //! @name 移動
+    //--------------------------------------------------------------
+    //!@{
 
 protected:
     //  向きと速さを指定した位置の移動
@@ -30,4 +41,6 @@ protected:
     //! @param  [in] direction        向かせたい向き。Y は使わない
     //! @param  [in] turnRatePerFrame 1フレームで差の何割回るか。0 で回らず、1 で一気に向く
     void TurnToward(const Vector3& direction, float turnRatePerFrame);
+
+    //!@}
 };

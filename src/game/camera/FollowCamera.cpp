@@ -18,15 +18,15 @@ namespace
     //============================================================================
     //!@{
 
-    //! 足元から注視点までのずれ（メートル）。UE の USpringArmComponent::TargetOffset に当たる。
+    //! 足元から注視点までのずれ（メートル）。UE の USpringArmComponent::TargetOffset に当たる
     //! 高さはプレイヤーの身長 1.78m の 9 割で、頭の高さ
     constexpr Vector3 TARGET_OFFSET = Vector3(0.0f, 1.6f, 0.0f);
 
-    //! 注視点からカメラまでの距離（メートル）。UE の USpringArmComponent::TargetArmLength に当たる。
+    //! 注視点からカメラまでの距離（メートル）。UE の USpringArmComponent::TargetArmLength に当たる
     //! TODO: この値では足元が画面の下で切れるため、歩けるようになってから画面を見て決め直す
     constexpr float TARGET_ARM_LENGTH = 2.9f;
 
-    //! カメラが下がれる一番低い高さ（メートル）。カメラが床に当たる仕組みがまだ無いので、見上げたときに床の下から映さないようにここで止める。値は AI 版と同じ。
+    //! カメラが下がれる一番低い高さ（メートル）。カメラが床に当たる仕組みがまだ無いので、見上げたときに床の下から映さないようにここで止める。値は床のすぐ上に置くための仮の値
     //! TODO: 壁に当たる仕組みを作るときに、床もそちらで扱うか決める
     constexpr float MIN_CAMERA_HEIGHT = 0.15f;
 
@@ -55,7 +55,7 @@ void FollowCamera::Init()
 }
 
 //----------------------------------------------------------------------------
-//! 1フレームぶんの状態の更新
+//! 1フレームぶんの状態の更新。映す位置は Draw で決めるため、何もしない
 //----------------------------------------------------------------------------
 void FollowCamera::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
@@ -67,7 +67,7 @@ void FollowCamera::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 //----------------------------------------------------------------------------
 void FollowCamera::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
-    // プレイヤーか LookController がいないフレームは前のフレームの位置のまま送り、ほかの物の描画を止めない
+    // プレイヤーか LookController が無いフレームは前のフレームの位置のまま送り、ほかの物の描画を止めない
     const Player* player                 = m_ownerscene->GetGameObject<Player>();
     const LookController* lookController = m_ownerscene->GetGameObject<LookController>();
     if (player != nullptr && lookController != nullptr)
@@ -91,7 +91,7 @@ void FollowCamera::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
         m_camera.SetLookat(pivot);
     }
 
-    // CEnvironmentCube::Update は m_camera の確定後の位置を読むため、m_camera.Draw より後に呼ぶ
+    // CEnvironmentCube::Update では m_camera の確定後の位置が読まれるため、m_camera.Draw より後に呼ぶ
     m_camera.Draw();
     m_environment.Update(m_camera);
     m_environment.Bind();
