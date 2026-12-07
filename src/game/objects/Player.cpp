@@ -90,20 +90,21 @@ void Player::Update(std::uint64_t deltaTimeMicrosec)
 
     // W で画面の奥へ進むよう、キーの向きを、見る向き（Yaw）の前と右に置き換える。
     // 前と右は Y が 0 で長さ 1、しかも直角なので、斜めに押しても長さ 1 のまま（正規化し直さなくてよい）
-    const float   yawRad         = lookController->GetYawRad();
-    const Vector3 forward        = Vector3(std::sin(yawRad), 0.0f, std::cos(yawRad));
-    const Vector3 right          = Vector3(std::cos(yawRad), 0.0f, -std::sin(yawRad));
-    const Vector3 inputDirection = ReadMoveDirection();
-    const Vector3 moveDirection  = forward * inputDirection.z + right * inputDirection.x;
+    const float     yawRad          = lookController->GetYawRad();
+    const Vector3   forward         = Vector3(std::sin(yawRad), 0.0f, std::cos(yawRad));
+    const Vector3   right           = Vector3(std::cos(yawRad), 0.0f, -std::sin(yawRad));
+    const MoveInput moveInput       = ReadMoveInput();
+    const Vector3   moveDirection   = forward * moveInput.m_direction.z + right * moveInput.m_direction.x;
+    const float     moveSpeedPerSec = moveInput.m_isWalking ? m_walkSpeedPerSec : m_runSpeedPerSec;
 
-    MoveInDirection(moveDirection, m_walkSpeedPerSec, deltaTimeSec);
+    MoveInDirection(moveDirection, moveSpeedPerSec, deltaTimeSec);
     TurnToward     (moveDirection, m_turnRatePerFrame);
 }
 
 //----------------------------------------------------------------------------
-//! WASD キーの入力からの移動の向きの読み取り
+//! WASD キーと Shift キーからの、移動の入力の読み取り
 //----------------------------------------------------------------------------
-Vector3 Player::ReadMoveDirection() const
+Player::MoveInput Player::ReadMoveInput() const
 {
     const CInputManager& input = CInputManager::GetInstance();
 
@@ -131,7 +132,14 @@ Vector3 Player::ReadMoveDirection() const
     {
         direction.Normalize();
     }
-    return direction;
+
+    // ふだんは走り、Shift を押している間だけ静かに歩く
+    const MoveInput moveInput
+    {
+        .m_direction = direction,
+        .m_isWalking = input.IsKeyPressed(DIK_LSHIFT),
+    };
+    return moveInput;
 }
 
 //----------------------------------------------------------------------------
