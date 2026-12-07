@@ -33,17 +33,17 @@ namespace
 
     //!@}
     //============================================================================
-    //! @name 調整用のつまみの端
+    //! @name 調整用のスライダーの端
     //============================================================================
     //!@{
 
-    //! つまみで選べる一番遅い速さ（メートル毎秒）。0 だと動かなくなり、触って確かめられなくなる
+    //! スライダーで選べる一番遅い速さ（メートル毎秒）。0 だと動かなくなり、触って確かめられなくなる
     constexpr float MIN_MOVE_SPEED_PER_SEC = 0.5f;
 
-    //! つまみで選べる一番速い速さ（メートル毎秒）。人が全力で走る約 8m/s まで試せる
+    //! スライダーで選べる一番速い速さ（メートル毎秒）。人が全力で走る約 8m/s まで試せる
     constexpr float MAX_MOVE_SPEED_PER_SEC = 8.0f;
 
-    //! つまみで選べる一番小さい回る割合。0 だと体が回らなくなる
+    //! スライダーで選べる一番小さい回る割合。0 だと体が回らなくなる
     constexpr float MIN_TURN_RATE_PER_FRAME = 0.05f;
 
     //!@}
@@ -97,14 +97,14 @@ void Player::Update(std::uint64_t deltaTimeMicrosec)
     // 土台から届く時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられる秒の小数に直す
     const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
 
-    // 見る向きがわからないと画面の奥がどちらか決まらないため、LookController がいないフレームは歩かない
+    // 見る向きがわからないと画面の奥がどちらか決まらないため、LookController が無いフレームは歩かない
     const LookController* lookController = m_ownerscene->GetGameObject<LookController>();
     if (lookController == nullptr)
     {
         return;
     }
 
-    // W で画面の奥へ進むよう、キーの向きを、見る向き（Yaw）の前と右に置き換える。
+    // W で画面の奥へ進むよう、キーの向きを、見る向き（Yaw）の前と右に置き換える
     // 前と右は Y が 0 で長さ 1、しかも直角なので、斜めに押しても長さ 1 のまま（正規化し直さなくてよい）
     const float     yawRad          = lookController->GetYawRad();
     const Vector3   forward         = Vector3(std::sin(yawRad), 0.0f, std::cos(yawRad));
@@ -149,11 +149,10 @@ Player::MoveInput Player::ReadMoveInput() const
         direction.Normalize();
     }
 
-    // ふだんは走り、Shift を押している間だけ静かに歩く
     const MoveInput moveInput
     {
-        .m_direction = direction,
-        .m_isWalking = input.IsKeyPressed(DIK_LSHIFT),
+        .m_direction = direction,                         // 長さ 1 にそろえた向き。どのキーも押していない場合は長さ 0
+        .m_isWalking = input.IsKeyPressed(DIK_LSHIFT),    // ふだんは走り、Shift を押している間だけ静かに歩く
     };
     return moveInput;
 }
@@ -186,13 +185,13 @@ void Player::Dispose()
 }
 
 //----------------------------------------------------------------------------
-//! 調整用の窓への、歩く・走る・回る割合のつまみの表示
+//! 歩く速さ・走る速さ・回る割合のスライダーの表示
 //----------------------------------------------------------------------------
 void Player::DrawDebugUI()
 {
     ImGui::SeparatorText("Player");
 
-    // 端を決まった数にし、どのつまみを動かしてもほかのつまみが動かないようにする。歩くと走るは同じ幅なので、つまみの位置をそのまま見比べられる
+    // 端を決まった数にし、どのスライダーを動かしても、ほかのスライダーのつまみの位置が変わらないようにする。歩くと走るは端が同じなので、つまみの位置をそのまま見比べられる
     // AlwaysClamp：Ctrl+クリックで数字を打ったときも、端の外に出さない
     ImGui::SliderFloat("Walk Speed (m/s)",   &m_walkSpeedPerSec,  MIN_MOVE_SPEED_PER_SEC,  MAX_MOVE_SPEED_PER_SEC, "%.2f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SliderFloat("Run Speed (m/s)",    &m_runSpeedPerSec,   MIN_MOVE_SPEED_PER_SEC,  MAX_MOVE_SPEED_PER_SEC, "%.2f", ImGuiSliderFlags_AlwaysClamp);

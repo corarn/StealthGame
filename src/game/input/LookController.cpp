@@ -47,7 +47,7 @@ void LookController::Init()
 //----------------------------------------------------------------------------
 void LookController::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
-    // 調整用の窓を出している間はマウスをつまみの操作に使うため、見る向きを変えない
+    // 調整用の窓を出している間はマウスをスライダーの操作に使うため、見る向きを変えない
     if (DebugUI::IsVisible())
     {
         return;
