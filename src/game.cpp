@@ -39,6 +39,9 @@ void gameupdate(uint64_t deltatime)
 
 	CInputManager::GetInstance().Update();
 
+	// 窓のオン・オフを、シーンの Update より先に決める。LookController が F1 を押したフレームのうちに新しい値を読めるようにするため
+	DebugUI::Update();
+
 		// シーンマネージャの更新
 	SceneManager::Update(deltatime);
 }

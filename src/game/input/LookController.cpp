@@ -6,6 +6,7 @@
 
 #include <algorithm>    // std::clamp
 
+#include "../../system/DebugUI.h"         // 調整用の窓を出しているかを読む DebugUI::IsVisible
 #include "../../system/Inputmanager.h"    // マウスの動いた量を読む CInputManager
 
 namespace
@@ -46,6 +47,12 @@ void LookController::Init()
 //----------------------------------------------------------------------------
 void LookController::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
+    // 調整用の窓を出している間はマウスをつまみの操作に使うため、見る向きを変えない
+    if (DebugUI::IsVisible())
+    {
+        return;
+    }
+
     // マウスの量は「このフレームで手が動いた量」なので、WASD の移動と違って時間を掛けない。掛けると、1秒に30回の画面では60回の画面の2倍回ってしまう
     const CInputManager& input = CInputManager::GetInstance();
     m_yawRad += static_cast<float>(input.GetMouseDeltaX()) * m_mouseSensitivityRadPerDot;

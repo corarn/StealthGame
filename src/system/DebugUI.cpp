@@ -1,6 +1,9 @@
 #include "DebugUI.h"
+#include "Inputmanager.h"    // F1 を読む CInputManager と DIK_F1
 
 std::vector<std::function<void(void)>> DebugUI::m_debugfunction;
+// 人に遊んでもらうときに窓が出ないよう、出さない状態で始める
+bool DebugUI::m_isVisible = false;
 
 void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context) 
 {
@@ -49,7 +52,26 @@ void DebugUI::RedistDebugFunction(std::function<void(void)> f) {
     m_debugfunction.push_back(std::move(f));
 }
 
+// F1 で窓のオン・オフを切り替える
+void DebugUI::Update() {
+    if (CInputManager::GetInstance().IsKeyTriggered(DIK_F1))
+    {
+        m_isVisible = !m_isVisible;
+    }
+}
+
+// 窓を出しているか
+bool DebugUI::IsVisible() {
+    return m_isVisible;
+}
+
 void DebugUI::Render() {
+    // 出さない間は、FPS の窓も調整用の窓も出さない
+    if (!m_isVisible)
+    {
+        return;
+    }
+
     // ImGuiの新しいフレームを開始
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
