@@ -6,9 +6,14 @@
 
 #include "../../gameobject/gameobject.h"    // 基底クラス GameObject
 
+#include <memory>                           // 値メンバー m_renderer の型 std::unique_ptr
+
+class CGmdlMeshRenderer;
+
 //============================================================================
-//! プレイヤーと敵に共通する動きを持たせる、キャラクターの基底クラス
-//! @detail 4つの継承関数は書かずに純粋仮想関数のまま残しています。子クラスで書き忘れた場合はビルドエラーになります。
+//! プレイヤーと敵に共通する動きと見た目を持たせる、キャラクターの基底クラス
+//! @detail Init・Update・Dispose は書かずに純粋仮想関数のまま残しています。子クラスで書き忘れた場合はビルドエラーになります。
+//!         Draw は、モデルを描く処理がプレイヤーと敵で同じため、このクラスで書いています。
 //============================================================================
 class Character : public GameObject
 {
@@ -21,6 +26,36 @@ public:
     //  所有者のシーンを指定した生成
     //! @param [in] owningScene このキャラクターの所有者であるシーン。nullptr は渡さない
     explicit Character(SceneBase* owningScene);
+
+    //  m_renderer の破棄。CGmdlMeshRenderer の完全な型が必要なため、定義は Character.cpp に置く
+    virtual ~Character() override;
+
+    //!@}
+    //--------------------------------------------------------------
+    //! @name GameObject の継承関数
+    //--------------------------------------------------------------
+    //!@{
+
+    //  LoadModel で読み込んだモデルの描画
+    //! @param  [in] deltaTimeMicrosec (未使用) GameObject::Draw と同じ形にするための引数
+    //! @detail LoadModel を呼んでいない場合と、読み込みに失敗した場合は、何も描きません。
+    virtual void Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+
+    //!@}
+    //--------------------------------------------------------------
+    //! @name 見た目
+    //--------------------------------------------------------------
+    //!@{
+
+protected:
+    //  Draw で描くモデルの読み込み
+    //! @param  [in] modelPath 実行ファイルの作業フォルダからの相対パス。テクスチャはこのファイルの中に入っている
+    //! @detail 子クラスの Init で1回呼びます。読み込みに失敗した場合は、原因をコンソールに出力し、モデルを描かずにゲームを続けます。
+    void LoadModel(const char* modelPath);
+
+private:
+    //! LoadModel で作った描画用のデータ。LoadModel を呼んでいない場合と、読み込みに失敗した場合は nullptr のままで、何も描かない
+    std::unique_ptr<CGmdlMeshRenderer> m_renderer = nullptr;
 
     //!@}
     //--------------------------------------------------------------

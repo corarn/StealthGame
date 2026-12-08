@@ -6,10 +6,6 @@
 
 #include "Character.h"    // 基底クラス Character
 
-#include <memory>         // 値メンバー m_renderer の型 std::unique_ptr
-
-class CGmdlMeshRenderer;
-
 //============================================================================
 //! プレイヤーが操作するキャラクター
 //============================================================================
@@ -25,9 +21,6 @@ public:
     //! @param [in] owningScene このプレイヤーの所有者であるシーン。nullptr は渡さない
     explicit Player(SceneBase* owningScene);
 
-    //  m_renderer の破棄。CGmdlMeshRenderer の完全な型が必要なため、定義は Player.cpp に置く
-    virtual ~Player() override;
-
     //!@}
     //--------------------------------------------------------------
     //! @name Character の継承関数
@@ -41,10 +34,6 @@ public:
     //! @param [in] deltaTimeMicrosec 前のフレームからの経過時間（マイクロ秒）
     virtual void Update(std::uint64_t deltaTimeMicrosec) override;
 
-    //  プレイヤーの描画
-    //! @param [in] deltaTimeMicrosec (未使用) GameObject::Draw と同じ形にするための引数
-    virtual void Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
-
     //  シーンから消えるときの後片付け
     virtual void Dispose() override;
 
@@ -53,20 +42,11 @@ public:
 
     //!@}
     //--------------------------------------------------------------
-    //! @name 見た目
-    //--------------------------------------------------------------
-    //!@{
-
-private:
-    //! playerPBR.gmdl から作った描画用のデータ。読み込みに失敗した場合は nullptr のままで、何も描かない
-    std::unique_ptr<CGmdlMeshRenderer> m_renderer = nullptr;
-
-    //!@}
-    //--------------------------------------------------------------
     //! @name 移動
     //--------------------------------------------------------------
     //!@{
 
+private:
     //--------------------------------------------------------------
     //! 1フレームぶんの移動の入力。キーの読み取りを ReadMoveInput の1か所にまとめ、Update ではこの値だけを読むための構造体
     //--------------------------------------------------------------
