@@ -16,12 +16,29 @@ Character::Character(SceneBase* owningScene)
 }
 
 //----------------------------------------------------------------------------
-//! 向きと速さを指定した位置の移動
+//! 向きと目標の速さを指定した、加速と減速のある位置の移動
 //----------------------------------------------------------------------------
-void Character::MoveInDirection(const Vector3& direction, float speedPerSec, float deltaTimeSec)
+void Character::MoveInDirection(const Vector3& direction, float targetSpeedPerSec, float accelerationPerSec2, float deltaTimeSec)
 {
+    // 目標の速度へ一度に変えると動き出しと止まり方が1フレームで切り替わるため、1フレームで変える量を加速度と経過時間の積までにする
+    const Vector3 targetVelocityPerSec     = direction * targetSpeedPerSec;
+    const Vector3 velocityDifferencePerSec = targetVelocityPerSec - m_velocityPerSec;
+    const float   differenceLengthPerSec   = velocityDifferencePerSec.Length();
+    const float   maxChangePerSec          = accelerationPerSec2 * deltaTimeSec;
+
+    // 残りの差が1フレームで変える量以下のときは、目標の速度にそろえる。そろえないと、変える量が残りの差より大きいフレームで速度が目標を超え、止まるときに速度がちょうど 0 にならない
+    if (differenceLengthPerSec <= maxChangePerSec)
+    {
+        m_velocityPerSec = targetVelocityPerSec;
+    }
+    else
+    {
+        // else では差の長さが maxChangePerSec（0 以上）より大きいため、差の長さで割っても 0 で割ることはない
+        m_velocityPerSec += velocityDifferencePerSec / differenceLengthPerSec * maxChangePerSec;
+    }
+
     // 経過時間を掛けて、フレームレートが変わっても1秒に進む距離をそろえる
-    m_srt.pos += direction * speedPerSec * deltaTimeSec;
+    m_srt.pos += m_velocityPerSec * deltaTimeSec;
 }
 
 //----------------------------------------------------------------------------

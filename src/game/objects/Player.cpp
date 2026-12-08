@@ -43,6 +43,12 @@ namespace
     //! スライダーで選べる一番速い速さ（メートル毎秒）。人が全力で走る約 8m/s まで試せる
     constexpr float MAX_MOVE_SPEED_PER_SEC = 8.0f;
 
+    //! スライダーで選べる一番小さい加速度（メートル毎秒毎秒）。3 では走る速さ 3m/s まで約 1 秒かかり、これより小さい値では、キーを押してから動き出すまでが遅すぎて操作に使えない
+    constexpr float MIN_ACCELERATION_PER_SEC2 = 3.0f;
+
+    //! スライダーで選べる一番大きい加速度（メートル毎秒毎秒）。100 では走る速さ 3m/s まで約 2 フレームで、加速と減速の無い動きとほぼ同じ見た目を試せる
+    constexpr float MAX_ACCELERATION_PER_SEC2 = 100.0f;
+
     //! スライダーで選べる一番小さい回る割合。0 だと体が回らなくなる
     constexpr float MIN_TURN_RATE_PER_FRAME = 0.05f;
 
@@ -113,7 +119,7 @@ void Player::Update(std::uint64_t deltaTimeMicrosec)
     const Vector3   moveDirection   = forward * moveInput.m_direction.z + right * moveInput.m_direction.x;
     const float     moveSpeedPerSec = moveInput.m_isWalking ? m_walkSpeedPerSec : m_runSpeedPerSec;
 
-    MoveInDirection(moveDirection, moveSpeedPerSec, deltaTimeSec);
+    MoveInDirection(moveDirection, moveSpeedPerSec, m_accelerationPerSec2, deltaTimeSec);
     TurnToward     (moveDirection, m_turnRatePerFrame);
 }
 
@@ -185,7 +191,7 @@ void Player::Dispose()
 }
 
 //----------------------------------------------------------------------------
-//! 歩く速さ・走る速さ・回る割合のスライダーの表示
+//! 歩く速さ・走る速さ・加速度・回る割合のスライダーの表示
 //----------------------------------------------------------------------------
 void Player::DrawDebugUI()
 {
@@ -193,7 +199,8 @@ void Player::DrawDebugUI()
 
     // 端を決まった数にし、どのスライダーを動かしても、ほかのスライダーのつまみの位置が変わらないようにする。歩くと走るは端が同じなので、つまみの位置をそのまま見比べられる
     // AlwaysClamp：Ctrl+クリックで数字を打ったときも、端の外に出さない
-    ImGui::SliderFloat("Walk Speed (m/s)",   &m_walkSpeedPerSec,  MIN_MOVE_SPEED_PER_SEC,  MAX_MOVE_SPEED_PER_SEC, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::SliderFloat("Run Speed (m/s)",    &m_runSpeedPerSec,   MIN_MOVE_SPEED_PER_SEC,  MAX_MOVE_SPEED_PER_SEC, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::SliderFloat("Turn Rate (/frame)", &m_turnRatePerFrame, MIN_TURN_RATE_PER_FRAME, 1.0f,                   "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("Walk Speed (m/s)",     &m_walkSpeedPerSec,     MIN_MOVE_SPEED_PER_SEC,    MAX_MOVE_SPEED_PER_SEC,    "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("Run Speed (m/s)",      &m_runSpeedPerSec,      MIN_MOVE_SPEED_PER_SEC,    MAX_MOVE_SPEED_PER_SEC,    "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("Acceleration (m/s^2)", &m_accelerationPerSec2, MIN_ACCELERATION_PER_SEC2, MAX_ACCELERATION_PER_SEC2, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("Turn Rate (/frame)",   &m_turnRatePerFrame,    MIN_TURN_RATE_PER_FRAME,   1.0f,                      "%.2f", ImGuiSliderFlags_AlwaysClamp);
 }

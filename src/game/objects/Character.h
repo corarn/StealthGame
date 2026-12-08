@@ -29,11 +29,14 @@ public:
     //!@{
 
 protected:
-    //  向きと速さを指定した位置の移動
-    //! @param [in] direction    移動の向き。長さ1か、止まるときは長さ0
-    //! @param [in] speedPerSec  1秒あたりに進む距離（メートル）
-    //! @param [in] deltaTimeSec 前のフレームからの経過時間（秒）
-    void MoveInDirection(const Vector3& direction, float speedPerSec, float deltaTimeSec);
+    //  向きと目標の速さを指定した、加速と減速のある位置の移動
+    //! @param  [in] direction           移動の向き。長さ1か、止まるときは長さ0
+    //! @param  [in] targetSpeedPerSec   速度を近づける先の速さ（メートル毎秒）。0 で止まる
+    //! @param  [in] accelerationPerSec2 大きいほど早く目標の速さになる。0 では速度が変わらない
+    //! @param  [in] deltaTimeSec        前のフレームからの経過時間（秒）
+    //! @detail 速度を目標の速度へ、1秒あたり accelerationPerSec2 ずつ近づけてから、位置を動かします。
+    //!         例：加速度 30、1フレーム 1/60 秒では、速度は1フレームに 0.5m/s ずつ変わります。止まった状態から目標 3m/s までは 6 フレームで、向きを長さ 0 にすると 6 フレームでちょうど 0 に戻ります。
+    void MoveInDirection(const Vector3& direction, float targetSpeedPerSec, float accelerationPerSec2, float deltaTimeSec);
 
     //  向かせたい向きへの、体の左右の角度の補間
     //! @detail 1回呼ぶと、向かせたい角度との差の turnRatePerFrame 倍だけ回ります。
@@ -41,6 +44,10 @@ protected:
     //! @param  [in] direction        向かせたい向き。Y は使わない
     //! @param  [in] turnRatePerFrame 1フレームで差の何割回るか。0 で回らず、1 で一気に向く
     void TurnToward(const Vector3& direction, float turnRatePerFrame);
+
+private:
+    //! 目標の速度へ少しずつ近づける計算に前のフレームの値が必要なため、フレームをまたいで保存する
+    Vector3 m_velocityPerSec = Vector3(0.0f, 0.0f, 0.0f);
 
     //!@}
 };
