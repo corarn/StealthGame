@@ -74,7 +74,7 @@ private:
     float m_yawRad = 0.0f;
 
     //! 上下の向き（Pitch）。0 で水平、＋で上を見る。マウスの上下で変わる。最初は 12° 見下ろす
-    //! TODO: FollowCamera の TARGET_ARM_LENGTH と一緒に決め直す
+    //! 12° は、FollowCamera の TARGET_ARM_LENGTH が 4.0 のときに、画面の中央にプレイヤーの約 7.5m 先の床が映る角度
     float m_pitchRad = DirectX::XMConvertToRadians(-12.0f);
 
     //! マウスを1ドット動かしたときに回る角度。左右と上下で同じ値を使う。手首をさっと振る 600 ドットで 90° 回る

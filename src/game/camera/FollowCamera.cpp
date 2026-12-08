@@ -23,8 +23,9 @@ namespace
     constexpr Vector3 TARGET_OFFSET = Vector3(0.0f, 1.6f, 0.0f);
 
     //! 注視点からカメラまでの距離（メートル）。UE の USpringArmComponent::TargetArmLength に当たる
-    //! TODO: この値では足元が画面の下で切れるため、歩けるようになってから画面を見て決め直す
-    constexpr float TARGET_ARM_LENGTH = 2.9f;
+    //! 4.0 は、縦の視野角 45° のカメラで最初の見下ろす角度が 12° のときに、足元が画面の下の端から画面の高さの約 6% 上に映る長さ
+    //! 約 3.5 より短いと足元が画面の下で切れ、長くするほどプレイヤーが小さく映る
+    constexpr float TARGET_ARM_LENGTH = 4.0f;
 
     //! カメラが下がれる一番低い高さ（メートル）。カメラが床に当たる仕組みがまだ無いので、見上げたときに床の下から映さないようにここで止める。値は床のすぐ上に置くための仮の値
     //! TODO: 壁に当たる仕組みを作るときに、床もそちらで扱うか決める
