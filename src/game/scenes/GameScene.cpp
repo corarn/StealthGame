@@ -40,7 +40,7 @@ namespace
 void GameScene::Init()
 {
     // SceneBase::Draw では、レイヤー 0 から順に Draw が呼ばれる。視点と光は何かを描く前に GPU へ送る必要があるため、カメラと光はレイヤー 0 に入れ、見える物はレイヤー 1 以降に入れる
-    // LookController は、プレイヤーがこのフレームのマウスを反映した向きを読めるよう、プレイヤーより先に Update が呼ばれるレイヤー 0 に入れる
+    // LookController は、Player の Update でこのフレームのマウスを反映した向きが読まれるよう、Player より先に Update が呼ばれるレイヤー 0 に入れる
     LookController* lookController = AddGameObject<LookController>(/* layer = */ 0);
     AddGameObject<FollowCamera>(/* layer = */ 0);
     AddGameObject<DirectionalLight>(/* layer = */ 0);

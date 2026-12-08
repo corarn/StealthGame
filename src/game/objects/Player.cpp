@@ -103,7 +103,7 @@ void Player::Update(std::uint64_t deltaTimeMicrosec)
     // 土台から渡される時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられる秒の小数に直す
     const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
 
-    // 見る向きがわからないと画面の奥がどちらか決まらないため、LookController が無いフレームは歩かない
+    // 見る向きがわからないと画面の奥の向きを計算できないため、LookController が無いフレームは歩かない
     const LookController* lookController = m_ownerscene->GetGameObject<LookController>();
     if (lookController == nullptr)
     {
@@ -197,7 +197,7 @@ void Player::DrawDebugUI()
 {
     ImGui::SeparatorText("Player");
 
-    // 端を決まった数にし、どのスライダーを動かしても、ほかのスライダーのつまみの位置が変わらないようにする。歩くと走るは端が同じなので、つまみの位置をそのまま見比べられる
+    // 端を固定の数にし、どのスライダーを動かしても、ほかのスライダーのつまみの位置が変わらないようにする。歩くと走るは端が同じなので、つまみの位置をそのまま見比べられる
     // AlwaysClamp：Ctrl+クリックで数字を打ったときも、端の外に出さない
     ImGui::SliderFloat("Walk Speed (m/s)",     &m_walkSpeedPerSec,     MIN_MOVE_SPEED_PER_SEC,    MAX_MOVE_SPEED_PER_SEC,    "%.2f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SliderFloat("Run Speed (m/s)",      &m_runSpeedPerSec,      MIN_MOVE_SPEED_PER_SEC,    MAX_MOVE_SPEED_PER_SEC,    "%.2f", ImGuiSliderFlags_AlwaysClamp);

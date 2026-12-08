@@ -39,10 +39,10 @@ protected:
     void MoveInDirection(const Vector3& direction, float targetSpeedPerSec, float accelerationPerSec2, float deltaTimeSec);
 
     //  向かせたい向きへの、体の左右の角度の補間
-    //! @detail 1回呼ぶと、向かせたい角度との差の turnRatePerFrame 倍だけ回ります。
-    //!         例：今 0°、向き (1, 0, 0)（90°）、割合 0.4 では 36° になります。長さ 0 の向き（止まっているとき）では回りません。
     //! @param  [in] direction        向かせたい向き。Y は使わない
     //! @param  [in] turnRatePerFrame 1フレームで差の何割回るか。0 で回らず、1 で一気に向く
+    //! @detail 1回呼ぶと、向かせたい角度との差の turnRatePerFrame 倍だけ回ります。
+    //!         例：今 0°、向き (1, 0, 0)（90°）、割合 0.4 では 36° になります。長さ 0 の向き（止まっているとき）では回りません。
     void TurnToward(const Vector3& direction, float turnRatePerFrame);
 
 private:
