@@ -19,17 +19,20 @@ namespace
     //! 床と同じ高さに描くと、床の面と線が重なって線がちらつくため、床から上げる高さ。5cm は、床に描いた線として見える低さの仮の値
     constexpr float FAN_HEIGHT_ABOVE_FLOOR = 0.05f;
 
-    //! 弧を分ける直線の数。左右 45° ずつの弧を16本に分けると1本は約 5.6° で、12m 先でも弧と直線のずれは約 1.4cm
+    //! 1つの弧を分ける直線の数。左右 45° ずつの弧を16本に分けると1本は約 5.6° で、50m 先でも弧と直線のずれは約 6cm
     constexpr std::int32_t ARC_SEGMENT_COUNT = 16;
 
     //! SetLineWidth に渡す太さ。画面の上での太さではないため、カメラから遠い線ほど細く見える。0.05 は仮の値
     constexpr float LINE_WIDTH = 0.05f;
 
-    //! 見る相手が視界の外側にいるときの色。見つかる範囲の警告として目立つ黄色
-    constexpr Color FAN_COLOR = Color(1.0f, 0.85f, 0.0f, 1.0f);
+    //! 見る相手が視界の外にいるときの色。見つかる範囲の警告として目立つ黄色
+    constexpr Color OUT_OF_SIGHT_FAN_COLOR = Color(1.0f, 0.85f, 0.0f, 1.0f);
 
-    //! 見る相手が視界の内側にいるときの色。黄色との違いが一目でわかる赤
-    constexpr Color TARGET_VISIBLE_FAN_COLOR = Color(1.0f, 0.0f, 0.0f, 1.0f);
+    //! 見る相手が遠い範囲にいるときの色。黄色と赤の間で、近い範囲より危なくないことが伝わるオレンジ
+    constexpr Color FAR_SIGHT_FAN_COLOR = Color(1.0f, 0.45f, 0.0f, 1.0f);
+
+    //! 見る相手が近い範囲にいるときの色。黄色とオレンジとの違いが一目でわかる赤
+    constexpr Color NEAR_SIGHT_FAN_COLOR = Color(1.0f, 0.0f, 0.0f, 1.0f);
 
     //!@}
 
@@ -50,7 +53,7 @@ namespace
     //! 2点を結ぶ線の描画
     //! @param  [in] start ワールド座標の始点
     //! @param  [in] end   ワールド座標の終点。start と同じ点は渡さない
-    //! @param  [in] color FAN_COLOR か TARGET_VISIBLE_FAN_COLOR
+    //! @param  [in] color SelectFanColor で選ばれた色
     //! @detail LineDrawerDraw の引数は「始点・長さ1の向き・長さ」の形のため、2点をその形に直してから描きます。
     //----------------------------------------------------------------------------
     void DrawFanLine(const Vector3& start, const Vector3& end, const Color& color)
@@ -62,10 +65,53 @@ namespace
         LineDrawerDraw(length, start, direction, color);
     }
 
+    //----------------------------------------------------------------------------
+    //! 左端から右端までの弧を、ARC_SEGMENT_COUNT 本の直線でつないだ線の描画
+    //! @param  [in] center          弧の中心
+    //! @param  [in] leftEdgeYawRad  左端の角度。CalculateArcPoint の yawRad と同じ決まり
+    //! @param  [in] rightEdgeYawRad 右端の角度。leftEdgeYawRad より大きい値を渡す
+    //! @param  [in] radius          弧の半径。0 より大きい値を渡す
+    //! @param  [in] color           SelectFanColor で選ばれた色
+    //----------------------------------------------------------------------------
+    void DrawArc(const Vector3& center, float leftEdgeYawRad, float rightEdgeYawRad, float radius, const Color& color)
+    {
+        const float arcStepRad = (rightEdgeYawRad - leftEdgeYawRad) / static_cast<float>(ARC_SEGMENT_COUNT);
+        Vector3 previousPoint = CalculateArcPoint(center, leftEdgeYawRad, radius);
+
+        for (std::int32_t i = 1; i <= ARC_SEGMENT_COUNT; ++i)
+        {
+            const Vector3 arcPoint = CalculateArcPoint(center, leftEdgeYawRad + arcStepRad * static_cast<float>(i), radius);
+
+            DrawFanLine(previousPoint, arcPoint, color);
+            previousPoint = arcPoint;
+        }
+    }
+
+    //----------------------------------------------------------------------------
+    //! 見る相手のいる範囲に対応する、扇の色
+    //! @param  [in] visibility 直前の UpdateTargetVisibility で判定された範囲
+    //! @return OUT_OF_SIGHT_FAN_COLOR・FAR_SIGHT_FAN_COLOR・NEAR_SIGHT_FAN_COLOR のどれか
+    //----------------------------------------------------------------------------
+    Color SelectFanColor(SightSensor::TargetVisibility visibility)
+    {
+        switch (visibility)
+        {
+        case SightSensor::TargetVisibility::OutOfSight:
+            return OUT_OF_SIGHT_FAN_COLOR;
+        case SightSensor::TargetVisibility::InFarSight:
+            return FAR_SIGHT_FAN_COLOR;
+        case SightSensor::TargetVisibility::InNearSight:
+            return NEAR_SIGHT_FAN_COLOR;
+        }
+
+        // TargetVisibility にない値は渡されないが、switch の後に return が無いと、値を返さない道があるという警告 C4715 が出るため、視界の外と同じ色にする
+        return OUT_OF_SIGHT_FAN_COLOR;
+    }
+
 }    // namespace
 
 //----------------------------------------------------------------------------
-//! 見る相手が、視界の距離と角度の内側にいるかの判定と、判定の結果の保存
+//! 見る相手が視界のどの範囲にいるかの判定と、判定の結果の保存
 //----------------------------------------------------------------------------
 void SightSensor::UpdateTargetVisibility(const Vector3& viewerPosition, const Vector3& forward, const Vector3& targetPosition)
 {
@@ -74,16 +120,16 @@ void SightSensor::UpdateTargetVisibility(const Vector3& viewerPosition, const Ve
     const float distanceSquared = toTarget.LengthSquared();
 
     // 平方根の計算を省くため、距離は2乗どうしで比べる
-    if (distanceSquared > m_viewDistance * m_viewDistance)
+    if (distanceSquared > m_farViewDistance * m_farViewDistance)
     {
-        m_isTargetVisible = false;
+        m_targetVisibility = TargetVisibility::OutOfSight;
         return;
     }
 
-    // 同じ位置にいる相手には向きを作れず、Normalize で長さ1にできないため、角度を調べずに見えている扱いにする
+    // 同じ位置にいる相手には向きを作れず、Normalize で長さ1にできないため、角度を調べずに近い範囲の扱いにする
     if (distanceSquared <= 0.0f)
     {
-        m_isTargetVisible = true;
+        m_targetVisibility = TargetVisibility::InNearSight;
         return;
     }
 
@@ -91,17 +137,24 @@ void SightSensor::UpdateTargetVisibility(const Vector3& viewerPosition, const Ve
     const float facingYawRad = std::atan2(forward.x, forward.z);
     const Vector3 flatForward = Vector3(std::sin(facingYawRad), 0.0f, std::cos(facingYawRad));
 
-    // 長さ1どうしの内積は、2つの向きのなす角の cos になる。cos は角が大きいほど小さいため、片側の角度の cos 以上なら正面から片側の角度の内側にいる
+    // 長さ1どうしの内積は、2つの向きのなす角の cos になる。cos は角が大きいほど小さいため、片側の角度の cos より小さければ、正面から片側の角度の外側にいる
     toTarget.Normalize();
-    m_isTargetVisible = flatForward.Dot(toTarget) >= std::cos(m_halfViewAngleRad);
+
+    if (flatForward.Dot(toTarget) < std::cos(m_halfViewAngleRad))
+    {
+        m_targetVisibility = TargetVisibility::OutOfSight;
+        return;
+    }
+
+    m_targetVisibility = distanceSquared <= m_nearViewDistance * m_nearViewDistance ? TargetVisibility::InNearSight : TargetVisibility::InFarSight;
 }
 
 //----------------------------------------------------------------------------
-//! 直前の UpdateTargetVisibility で、見る相手が視界の内側にいたか
+//! 直前の UpdateTargetVisibility で判定された、見る相手のいる範囲
 //----------------------------------------------------------------------------
-bool SightSensor::IsTargetVisible() const
+SightSensor::TargetVisibility SightSensor::GetTargetVisibility() const
 {
-    return m_isTargetVisible;
+    return m_targetVisibility;
 }
 
 //----------------------------------------------------------------------------
@@ -113,23 +166,15 @@ void SightSensor::DrawViewFan(const Vector3& viewerPosition, const Vector3& forw
     const float facingYawRad = std::atan2(forward.x, forward.z);
     const float leftEdgeYawRad = facingYawRad - m_halfViewAngleRad;
     const float rightEdgeYawRad = facingYawRad + m_halfViewAngleRad;
-    const float arcStepRad = (rightEdgeYawRad - leftEdgeYawRad) / static_cast<float>(ARC_SEGMENT_COUNT);
     const Vector3 center = Vector3(viewerPosition.x, viewerPosition.y + FAN_HEIGHT_ABOVE_FLOOR, viewerPosition.z);
-    const Color color = m_isTargetVisible ? TARGET_VISIBLE_FAN_COLOR : FAN_COLOR;
+    const Color color = SelectFanColor(m_targetVisibility);
 
     // 線の太さは、ほかの線の描画で変えられている場合があるため、描くたびに設定する
     SetLineWidth(LINE_WIDTH);
 
-    // 1本目は中心から左端への辺。そのあと弧の点を左端から右端へ順につなぎ、最後に右端から中心へ戻る辺で扇を閉じる
-    Vector3 previousPoint = center;
-
-    for (std::int32_t i = 0; i <= ARC_SEGMENT_COUNT; ++i)
-    {
-        const Vector3 arcPoint = CalculateArcPoint(center, leftEdgeYawRad + arcStepRad * static_cast<float>(i), m_viewDistance);
-
-        DrawFanLine(previousPoint, arcPoint, color);
-        previousPoint = arcPoint;
-    }
-
-    DrawFanLine(previousPoint, center, color);
+    // 扇の左右の辺は遠い距離まで描き、近い距離の弧は扇の中の境目として描く
+    DrawFanLine(center, CalculateArcPoint(center, leftEdgeYawRad, m_farViewDistance), color);
+    DrawFanLine(center, CalculateArcPoint(center, rightEdgeYawRad, m_farViewDistance), color);
+    DrawArc(center, leftEdgeYawRad, rightEdgeYawRad, m_farViewDistance, color);
+    DrawArc(center, leftEdgeYawRad, rightEdgeYawRad, m_nearViewDistance, color);
 }
