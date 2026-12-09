@@ -24,6 +24,16 @@ namespace
 
     //!@}
     //============================================================================
+    //! @name 敵の視線を向ける位置
+    //============================================================================
+    //!@{
+
+    //! 足元から胸までの高さ。大人が立ったときの胸の高さとして 1.0m の仮の値
+    //! TODO: しゃがむ姿勢を入れる場合は、しゃがんだときの胸の高さを別に持つ
+    constexpr float SIGHT_TARGET_HEIGHT = 1.0f;
+
+    //!@}
+    //============================================================================
     //! @name 調整用のスライダーの端
     //============================================================================
     //!@{
@@ -152,4 +162,12 @@ void Player::DrawDebugUI()
     ImGui::SliderFloat("Run Speed (m/s)",      &m_runSpeedPerSec,      MIN_MOVE_SPEED_PER_SEC,    MAX_MOVE_SPEED_PER_SEC,    "%.2f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SliderFloat("Acceleration (m/s^2)", &m_accelerationPerSec2, MIN_ACCELERATION_PER_SEC2, MAX_ACCELERATION_PER_SEC2, "%.1f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SliderFloat("Turn Rate (/frame)",   &m_turnRatePerFrame,    MIN_TURN_RATE_PER_FRAME,   1.0f,                      "%.2f", ImGuiSliderFlags_AlwaysClamp);
+}
+
+//----------------------------------------------------------------------------
+//! 敵の視線を向ける位置
+//----------------------------------------------------------------------------
+Vector3 Player::GetSightTargetPosition() const
+{
+    return m_srt.pos + Vector3(0.0f, SIGHT_TARGET_HEIGHT, 0.0f);
 }

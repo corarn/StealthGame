@@ -145,6 +145,7 @@
     <ClInclude Include="src\game\objects\Character.h" />
     <ClInclude Include="src\game\objects\Enemy.h" />
     <ClInclude Include="src\game\ai\SightSensor.h" />
+    <ClInclude Include="src\game\collision\Collision.h" />
     <ClInclude Include="src\game\objects\Player.h" />
     <ClInclude Include="src\game\objects\Stage.h" />
     <ClInclude Include="src\game\objects\StageLayout.h" />
@@ -172,7 +173,6 @@
     <ClInclude Include="src\system\CMaterial.h" />
     <ClInclude Include="src\system\CMesh.h" />
     <ClInclude Include="src\system\CMeshRenderer.h" />
-    <ClInclude Include="src\system\collision.h" />
     <ClInclude Include="src\system\commontypes.h" />
     <ClInclude Include="src\system\ConeDrawer.h" />
     <ClInclude Include="src\system\CPbrMaterial.h" />
@@ -226,6 +226,7 @@
     <ClCompile Include="src\game\objects\Character.cpp" />
     <ClCompile Include="src\game\objects\Enemy.cpp" />
     <ClCompile Include="src\game\ai\SightSensor.cpp" />
+    <ClCompile Include="src\game\collision\Collision.cpp" />
     <ClCompile Include="src\game\objects\Player.cpp" />
     <ClCompile Include="src\game\objects\Stage.cpp" />
     <ClCompile Include="src\game\objects\StageLayout.cpp" />
@@ -246,7 +247,6 @@
     <ClCompile Include="src\system\CGmdlMeshRenderer.cpp" />
     <ClCompile Include="src\system\CGmdlSkeleton.cpp" />
     <ClCompile Include="src\system\CLineMesh.cpp" />
-    <ClCompile Include="src\system\collision.cpp" />
     <ClCompile Include="src\system\ConeDrawer.cpp" />
     <ClCompile Include="src\system\CPbrMaterial.cpp" />
     <ClCompile Include="src\system\CPlane.cpp" />

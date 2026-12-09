@@ -8,6 +8,7 @@
 
 #include "../../system/DebugUI.h"    // DebugUI::IsVisible
 #include "Player.h"                  // GetGameObject<Player> の型の判定に完全な型が必要
+#include "StageLayout.h"             // GetGameObject<StageLayout> の型の判定に完全な型が必要
 
 namespace
 {
@@ -18,6 +19,16 @@ namespace
 
     //! 実行ファイルの作業フォルダからの相対パス。テクスチャはこのファイルの中に入っている
     constexpr const char* MODEL_PATH = "assets/model/guard/guardPBR.gmdl";
+
+    //!@}
+    //============================================================================
+    //! @name 視界
+    //============================================================================
+    //!@{
+
+    //! 足元から目までの高さ。大人が立ったときの目の高さとして 1.6m の仮の値
+    //! TODO: 警備員のモデルの目の高さに合わせて決め直す
+    constexpr float EYE_HEIGHT = 1.6f;
 
     //!@}
 
@@ -46,15 +57,23 @@ void Enemy::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
     // TODO: 巡回の道を歩く処理を入れる。入れるまでは、出てきた位置に立ったままにする
 
-    // プレイヤーが無いフレームは、前のフレームの判定の結果のままにする
-    const Player* player = m_ownerscene->GetGameObject<Player>();
+    // プレイヤーかステージの配置が無いフレームは、前のフレームの判定の結果のままにする
+    const Player*      player      = m_ownerscene->GetGameObject<Player>();
+    const StageLayout* stageLayout = m_ownerscene->GetGameObject<StageLayout>();
 
-    if (player == nullptr)
+    if (player == nullptr || stageLayout == nullptr)
     {
         return;
     }
 
-    m_sightSensor.UpdateTargetVisibility(m_srt.pos, CalculateForward(), player->getSRT().pos);
+    const Vector3 eyePosition = m_srt.pos + Vector3(0.0f, EYE_HEIGHT, 0.0f);
+
+    m_sightSensor.UpdateTargetVisibility(
+        eyePosition,
+        CalculateForward(),
+        player->GetSightTargetPosition(),
+        stageLayout->GetBoxColliders()
+    );
 }
 
 //----------------------------------------------------------------------------

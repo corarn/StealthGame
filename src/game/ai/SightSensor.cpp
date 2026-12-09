@@ -8,6 +8,8 @@
 #include <cstdint>    // std::int32_t
 
 #include "../../system/LineDrawer.h"    // LineDrawerDraw・SetLineWidth
+#include "../collision/Collision.h"     // CollisionSegmentBox
+#include "../objects/BoxCollider.h"     // 引数 boxColliders の要素のメンバーを読むため
 
 namespace
 {
@@ -123,13 +125,13 @@ namespace
 //----------------------------------------------------------------------------
 //! 見る相手が視界のどの範囲にいるかの判定と、判定の結果の保存
 //----------------------------------------------------------------------------
-void SightSensor::UpdateTargetVisibility(const Vector3& viewerPosition, const Vector3& forward, const Vector3& targetPosition)
+void SightSensor::UpdateTargetVisibility(const Vector3& eyePosition, const Vector3& forward, const Vector3& targetPosition, const std::vector<BoxCollider>& boxColliders)
 {
     // 高さを比べないため、相手への向きの Y を 0 にする。段差の上の相手も、同じ床の上の相手と同じ距離と角度で判定される
     Vector3 toTarget = Vector3(
-        targetPosition.x - viewerPosition.x,
+        targetPosition.x - eyePosition.x,
         0.0f,
-        targetPosition.z - viewerPosition.z
+        targetPosition.z - eyePosition.z
     );
     const float distanceSquared = toTarget.LengthSquared();
 
@@ -158,6 +160,22 @@ void SightSensor::UpdateTargetVisibility(const Vector3& viewerPosition, const Ve
     {
         m_targetVisibility = TargetVisibility::OutOfSight;
         return;
+    }
+
+    // 相手が距離と角度の範囲の中にいる場合だけ箱を調べ、範囲の外の相手には箱の数だけの判定をしない
+    for (const BoxCollider& boxCollider : boxColliders)
+    {
+        // フェンスや門のように向こうが見える箱は、視線をさえぎらない
+        if (!boxCollider.m_isOpaque)
+        {
+            continue;
+        }
+
+        if (CollisionSegmentBox(eyePosition, targetPosition, boxCollider))
+        {
+            m_targetVisibility = TargetVisibility::OutOfSight;
+            return;
+        }
     }
 
     m_targetVisibility = (distanceSquared <= m_nearViewDistance * m_nearViewDistance)
