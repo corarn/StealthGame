@@ -7,6 +7,7 @@
 #include <cmath>    // std::sin・std::cos
 
 #include "../../system/DebugUI.h"    // DebugUI::IsVisible
+#include "Player.h"                  // GetGameObject<Player> の型の判定に完全な型が必要
 
 namespace
 {
@@ -43,7 +44,17 @@ void Enemy::Init()
 //----------------------------------------------------------------------------
 void Enemy::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
-    // TODO: 巡回の道を歩く処理と、プレイヤーを見つける処理を入れる。入れるまでは、出てきた位置に立ったままにする
+    // TODO: 巡回の道を歩く処理を入れる。入れるまでは、出てきた位置に立ったままにする
+
+    // プレイヤーが無いフレームは、前のフレームの判定の結果のままにする
+    const Player* player = m_ownerscene->GetGameObject<Player>();
+
+    if (player == nullptr)
+    {
+        return;
+    }
+
+    m_sightSensor.UpdateTargetVisibility(m_srt.pos, CalculateForward(), player->getSRT().pos);
 }
 
 //----------------------------------------------------------------------------
@@ -60,10 +71,16 @@ void Enemy::Draw(std::uint64_t deltaTimeMicrosec)
         return;
     }
 
-    // Character::TurnToward と同じく、rot.y が 0 のときに +Z を向き、増えると上から見て右回りに回る決まりで、正面の向きを作る
-    const Vector3 forward = Vector3(std::sin(m_srt.rot.y), 0.0f, std::cos(m_srt.rot.y));
+    m_sightSensor.DrawViewFan(m_srt.pos, CalculateForward());
+}
 
-    m_sightSensor.DrawViewFan(m_srt.pos, forward);
+//----------------------------------------------------------------------------
+//! 上から見た正面の向き
+//----------------------------------------------------------------------------
+Vector3 Enemy::CalculateForward() const
+{
+    // Character::TurnToward と同じく、rot.y が 0 のときに +Z を向き、増えると上から見て右回りに回る決まりで向きを作る
+    return Vector3(std::sin(m_srt.rot.y), 0.0f, std::cos(m_srt.rot.y));
 }
 
 //----------------------------------------------------------------------------

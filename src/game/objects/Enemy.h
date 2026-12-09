@@ -49,6 +49,10 @@ public:
     //!@{
 
 private:
+    //  上から見た正面の向き
+    //! @return 長さ1で、Y が 0 の向き。rot.y が 0 のときは +Z
+    Vector3 CalculateForward() const;
+
     //! 見える距離と角度を、敵の性格ごとに変えるため、敵が1体ずつ持つ
     SightSensor m_sightSensor = {};
 
