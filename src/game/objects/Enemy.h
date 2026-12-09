@@ -32,8 +32,8 @@ public:
     virtual void Init() override;
 
     //  1フレームぶんの状態の更新
-    //! @param [in] deltaTimeMicrosec (未使用) GameObject::Update と同じ形にするための引数
-    virtual void Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
+    //! @param [in] deltaTimeMicrosec 前のフレームからの経過時間（マイクロ秒）
+    virtual void Update(std::uint64_t deltaTimeMicrosec) override;
 
     //  モデルと、F1 の調整モードのときだけ視界の扇の描画
     //! @param [in] deltaTimeMicrosec 前のフレームからの経過時間（マイクロ秒）。Character::Draw へそのまま渡す
@@ -73,13 +73,37 @@ private:
     //--------------------------------------------------------------
     enum class State
     {
-        Unaware,       //!< プレイヤーが視界の外にいて、気づいていない状態
-        Suspicious,    //!< プレイヤーが遠い範囲に映り、何かいると怪しんでいる状態
-        Detected,      //!< プレイヤーが近い範囲に映り、プレイヤーだと見つけた状態
+        Unaware,       //!< プレイヤーに気づいていない状態。視界の外に出ると戻る
+        Suspicious,    //!< 遠い範囲に映り続け、怪しむまでの秒数がたった状態
+        Detected,      //!< 近い範囲に映り、見つけるまでの秒数がたった状態
     };
+
+    //  視界に映っている範囲と、映り続けている秒数からの状態の決定
+    //! @param  [in] deltaTimeSec 前のフレームからの経過時間（秒）
+    //! @detail m_sightSensor の UpdateTargetVisibility を先に呼んでおく必要があります。
+    //!         映り続けている秒数は、範囲が変わっても 0 に戻さず、視界の外に出たときだけ 0 に戻します。
+    //!         視界に映っている間は、状態を下げません。状態が下がるのは、視界の外に出たときだけです。
+    //!         例：怪しむまで 1.0秒・見つけるまで 0.3秒の場合、遠い範囲に 0.8秒映っていたプレイヤーが近い範囲に入ると、入ったフレームで Detected です。
+    //! 　　　　　　 Detected になったあとで遠い範囲へ下がっても、Detected のままです。
+    void UpdateState(float deltaTimeSec);
 
     //! 一度も Update されていない間は、プレイヤーに気づいていない状態
     State m_state = State::Unaware;
+
+    //! 視界に映り始めてからの秒数。視界の外に出たときだけ 0 に戻す
+    float m_targetVisibleTimeSec = 0.0f;
+
+    //!@}
+    //--------------------------------------------------------------
+    //! @name 反応の速さ
+    //--------------------------------------------------------------
+    //!@{
+
+    //! 遠い範囲に映り続けたときに、怪しむまでの秒数。1.0秒は仮の値で、敵の性格ごとに変える
+    float m_farReactionTimeSec = 1.0f;
+
+    //! 近い範囲に映ったときに、見つけるまでの秒数。近いほうが早く気づくため、m_farReactionTimeSec より短くする。0.3秒は仮の値で、敵の性格ごとに変える
+    float m_nearReactionTimeSec = 0.3f;
 
     //!@}
 };

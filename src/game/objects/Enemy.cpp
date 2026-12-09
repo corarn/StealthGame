@@ -4,7 +4,8 @@
 //----------------------------------------------------------------------------
 #include "Enemy.h"
 
-#include <cmath>    // std::sin・std::cos
+#include <chrono>    // マイクロ秒から秒への変換
+#include <cmath>     // std::sin・std::cos
 
 #include "../../system/DebugUI.h"        // DebugUI::IsVisible
 #include "../../system/imgui/imgui.h"    // ImGui::SeparatorText、ImGui::Text
@@ -54,8 +55,11 @@ void Enemy::Init()
 //----------------------------------------------------------------------------
 //! 1フレームぶんの状態の更新
 //----------------------------------------------------------------------------
-void Enemy::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
+void Enemy::Update(std::uint64_t deltaTimeMicrosec)
 {
+    // 土台から渡される時間はマイクロ秒の整数のため、秒の小数で持つ反応の秒数と比べられるように直す
+    const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
+
     // TODO: 巡回の道を歩く処理を入れる。入れるまでは、出てきた位置に立ったままにする
 
     // プレイヤーかステージの配置が無いフレームは、前のフレームの判定の結果のままにする
@@ -76,17 +80,38 @@ void Enemy::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
         stageLayout->GetBoxColliders()
     );
 
-    // TODO: 反応の速さを入れる。入れるまでは、映っている範囲だけで、そのフレームのうちに状態を決める
+    UpdateState(deltaTimeSec);
+}
+
+//----------------------------------------------------------------------------
+//! 視界に映っている範囲と、映り続けている秒数からの状態の決定
+//----------------------------------------------------------------------------
+void Enemy::UpdateState(float deltaTimeSec)
+{
+    // 範囲が変わっても秒数を 0 に戻さないのは、遠い範囲で見ていた相手が近づいたときに、遠い範囲で見ていた秒数のぶん早く見つけるため
     switch (m_sightSensor.GetTargetVisibility())
     {
     case SightSensor::TargetVisibility::OutOfSight:
-        m_state = State::Unaware;
+        // TODO: 見つけたあとに視界の外へ出たときは、気づいていない状態ではなく、見失って探す状態にする
+        m_targetVisibleTimeSec = 0.0f;
+        m_state                = State::Unaware;
         break;
     case SightSensor::TargetVisibility::InFarSight:
-        m_state = State::Suspicious;
+        m_targetVisibleTimeSec += deltaTimeSec;
+
+        // 気づいていないときだけ怪しむ状態に上げる。見つけた相手が遠い範囲へ下がっても、見つけたままにするため
+        if (m_state == State::Unaware && m_targetVisibleTimeSec >= m_farReactionTimeSec)
+        {
+            m_state = State::Suspicious;
+        }
         break;
     case SightSensor::TargetVisibility::InNearSight:
-        m_state = State::Detected;
+        m_targetVisibleTimeSec += deltaTimeSec;
+
+        if (m_targetVisibleTimeSec >= m_nearReactionTimeSec)
+        {
+            m_state = State::Detected;
+        }
         break;
     }
 }
@@ -145,4 +170,7 @@ void Enemy::DrawDebugUI()
         ImGui::Text("State: Detected");
         break;
     }
+
+    // 反応の秒数は仮の値のため、映り続けている秒数を見ながら決め直す
+    ImGui::Text("Visible Time: %.2f s", m_targetVisibleTimeSec);
 }
