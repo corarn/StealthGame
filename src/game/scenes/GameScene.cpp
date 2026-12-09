@@ -61,7 +61,7 @@ void GameScene::Init()
     AddGameObject<Stage>(/* layer = */ 1);
     AddGameObject<StageLayout>(/* layer = */ 1);
     Player* player = AddGameObject<Player>(/* layer = */ 1);
-    Enemy* enemy = AddGameObject<Enemy>(/* layer = */ 1);
+    Enemy*  enemy  = AddGameObject<Enemy>(/* layer = */ 1);
 
     const SRT playerSpawnSrt
     {

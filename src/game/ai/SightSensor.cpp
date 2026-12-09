@@ -46,7 +46,11 @@ namespace
     //----------------------------------------------------------------------------
     Vector3 CalculateArcPoint(const Vector3& center, float yawRad, float radius)
     {
-        return Vector3(center.x + std::sin(yawRad) * radius, center.y, center.z + std::cos(yawRad) * radius);
+        return Vector3(
+            center.x + std::sin(yawRad) * radius,
+            center.y,
+            center.z + std::cos(yawRad) * radius
+        );
     }
 
     //----------------------------------------------------------------------------
@@ -76,11 +80,15 @@ namespace
     void DrawArc(const Vector3& center, float leftEdgeYawRad, float rightEdgeYawRad, float radius, const Color& color)
     {
         const float arcStepRad = (rightEdgeYawRad - leftEdgeYawRad) / static_cast<float>(ARC_SEGMENT_COUNT);
-        Vector3 previousPoint = CalculateArcPoint(center, leftEdgeYawRad, radius);
+        Vector3 previousPoint  = CalculateArcPoint(center, leftEdgeYawRad, radius);
 
         for (std::int32_t i = 1; i <= ARC_SEGMENT_COUNT; ++i)
         {
-            const Vector3 arcPoint = CalculateArcPoint(center, leftEdgeYawRad + arcStepRad * static_cast<float>(i), radius);
+            const Vector3 arcPoint = CalculateArcPoint(
+                center,
+                leftEdgeYawRad + arcStepRad * static_cast<float>(i),
+                radius
+            );
 
             DrawFanLine(previousPoint, arcPoint, color);
             previousPoint = arcPoint;
@@ -94,18 +102,20 @@ namespace
     //----------------------------------------------------------------------------
     Color SelectFanColor(SightSensor::TargetVisibility visibility)
     {
+        Color fanColor = OUT_OF_SIGHT_FAN_COLOR;
         switch (visibility)
         {
         case SightSensor::TargetVisibility::OutOfSight:
-            return OUT_OF_SIGHT_FAN_COLOR;
+            fanColor = OUT_OF_SIGHT_FAN_COLOR;
+            break;
         case SightSensor::TargetVisibility::InFarSight:
-            return FAR_SIGHT_FAN_COLOR;
+            fanColor = FAR_SIGHT_FAN_COLOR;
+            break;
         case SightSensor::TargetVisibility::InNearSight:
-            return NEAR_SIGHT_FAN_COLOR;
+            fanColor = NEAR_SIGHT_FAN_COLOR;
+            break;
         }
-
-        // TargetVisibility にない値は渡されないが、switch の後に return が無いと、値を返さない道があるという警告 C4715 が出るため、視界の外と同じ色にする
-        return OUT_OF_SIGHT_FAN_COLOR;
+        return fanColor;
     }
 
 }    // namespace
@@ -116,7 +126,11 @@ namespace
 void SightSensor::UpdateTargetVisibility(const Vector3& viewerPosition, const Vector3& forward, const Vector3& targetPosition)
 {
     // 高さを比べないため、相手への向きの Y を 0 にする。段差の上の相手も、同じ床の上の相手と同じ距離と角度で判定される
-    Vector3 toTarget = Vector3(targetPosition.x - viewerPosition.x, 0.0f, targetPosition.z - viewerPosition.z);
+    Vector3 toTarget = Vector3(
+        targetPosition.x - viewerPosition.x,
+        0.0f,
+        targetPosition.z - viewerPosition.z
+    );
     const float distanceSquared = toTarget.LengthSquared();
 
     // 平方根の計算を省くため、距離は2乗どうしで比べる
@@ -134,7 +148,7 @@ void SightSensor::UpdateTargetVisibility(const Vector3& viewerPosition, const Ve
     }
 
     // 扇と同じ角度から正面の向きを作り直すと、長さ1になり、長さ 0 の forward でも扇と同じ +Z を正面として判定される
-    const float facingYawRad = std::atan2(forward.x, forward.z);
+    const float facingYawRad  = std::atan2(forward.x, forward.z);
     const Vector3 flatForward = Vector3(std::sin(facingYawRad), 0.0f, std::cos(facingYawRad));
 
     // 長さ1どうしの内積は、2つの向きのなす角の cos になる。cos は角が大きいほど小さいため、片側の角度の cos より小さければ、正面から片側の角度の外側にいる
@@ -146,7 +160,9 @@ void SightSensor::UpdateTargetVisibility(const Vector3& viewerPosition, const Ve
         return;
     }
 
-    m_targetVisibility = distanceSquared <= m_nearViewDistance * m_nearViewDistance ? TargetVisibility::InNearSight : TargetVisibility::InFarSight;
+    m_targetVisibility = (distanceSquared <= m_nearViewDistance * m_nearViewDistance)
+        ? TargetVisibility::InNearSight
+        : TargetVisibility::InFarSight;
 }
 
 //----------------------------------------------------------------------------
@@ -163,18 +179,18 @@ SightSensor::TargetVisibility SightSensor::GetTargetVisibility() const
 void SightSensor::DrawViewFan(const Vector3& viewerPosition, const Vector3& forward) const
 {
     // 正面の向きを角度に直すと、扇の端と弧の点を、角度の足し算と引き算だけで求められる
-    const float facingYawRad = std::atan2(forward.x, forward.z);
-    const float leftEdgeYawRad = facingYawRad - m_halfViewAngleRad;
+    const float facingYawRad    = std::atan2(forward.x, forward.z);
+    const float leftEdgeYawRad  = facingYawRad - m_halfViewAngleRad;
     const float rightEdgeYawRad = facingYawRad + m_halfViewAngleRad;
-    const Vector3 center = Vector3(viewerPosition.x, viewerPosition.y + FAN_HEIGHT_ABOVE_FLOOR, viewerPosition.z);
-    const Color color = SelectFanColor(m_targetVisibility);
+    const Vector3 center        = Vector3(viewerPosition.x, viewerPosition.y + FAN_HEIGHT_ABOVE_FLOOR, viewerPosition.z);
+    const Color color           = SelectFanColor(m_targetVisibility);
 
     // 線の太さは、ほかの線の描画で変えられている場合があるため、描くたびに設定する
     SetLineWidth(LINE_WIDTH);
 
     // 扇の左右の辺は遠い距離まで描き、近い距離の弧は扇の中の境目として描く
-    DrawFanLine(center, CalculateArcPoint(center, leftEdgeYawRad, m_farViewDistance), color);
+    DrawFanLine(center, CalculateArcPoint(center, leftEdgeYawRad,  m_farViewDistance), color);
     DrawFanLine(center, CalculateArcPoint(center, rightEdgeYawRad, m_farViewDistance), color);
-    DrawArc(center, leftEdgeYawRad, rightEdgeYawRad, m_farViewDistance, color);
+    DrawArc(center, leftEdgeYawRad, rightEdgeYawRad, m_farViewDistance,  color);
     DrawArc(center, leftEdgeYawRad, rightEdgeYawRad, m_nearViewDistance, color);
 }

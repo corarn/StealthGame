@@ -82,7 +82,8 @@ void FollowCamera::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
         const Vector3 viewForward = Vector3(
             std::sin(yawRad) * std::cos(pitchRad),
             std::sin(pitchRad),
-            std::cos(yawRad) * std::cos(pitchRad));
+            std::cos(yawRad) * std::cos(pitchRad)
+        );
 
         // 見上げたときにカメラが床の下へ行かないよう、高さだけ MIN_CAMERA_HEIGHT で止める（横の位置はそのまま）
         Vector3 cameraPosition = pivot - viewForward * TARGET_ARM_LENGTH;
