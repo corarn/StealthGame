@@ -6,9 +6,10 @@
 
 #include <cmath>    // std::sin・std::cos
 
-#include "../../system/DebugUI.h"    // DebugUI::IsVisible
-#include "Player.h"                  // GetGameObject<Player> の型の判定に完全な型が必要
-#include "StageLayout.h"             // GetGameObject<StageLayout> の型の判定に完全な型が必要
+#include "../../system/DebugUI.h"        // DebugUI::IsVisible
+#include "../../system/imgui/imgui.h"    // ImGui::SeparatorText、ImGui::Text
+#include "Player.h"                      // GetGameObject<Player> の型の判定に完全な型が必要
+#include "StageLayout.h"                 // GetGameObject<StageLayout> の型の判定に完全な型が必要
 
 namespace
 {
@@ -74,6 +75,20 @@ void Enemy::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
         player->GetSightTargetPosition(),
         stageLayout->GetBoxColliders()
     );
+
+    // TODO: 反応の速さを入れる。入れるまでは、映っている範囲だけで、そのフレームのうちに状態を決める
+    switch (m_sightSensor.GetTargetVisibility())
+    {
+    case SightSensor::TargetVisibility::OutOfSight:
+        m_state = State::Unaware;
+        break;
+    case SightSensor::TargetVisibility::InFarSight:
+        m_state = State::Suspicious;
+        break;
+    case SightSensor::TargetVisibility::InNearSight:
+        m_state = State::Detected;
+        break;
+    }
 }
 
 //----------------------------------------------------------------------------
@@ -108,4 +123,26 @@ Vector3 Enemy::CalculateForward() const
 void Enemy::Dispose()
 {
     // モデルは Character のデストラクターで破棄されるため、ここで解放するものはない
+}
+
+//----------------------------------------------------------------------------
+//! 今の状態の文字の表示
+//----------------------------------------------------------------------------
+void Enemy::DrawDebugUI()
+{
+    ImGui::SeparatorText("Enemy");
+
+    // 扇の色だけでは、視界の範囲と状態のどちらが変わったのかを見分けられないため、状態を文字でも出す
+    switch (m_state)
+    {
+    case State::Unaware:
+        ImGui::Text("State: Unaware");
+        break;
+    case State::Suspicious:
+        ImGui::Text("State: Suspicious");
+        break;
+    case State::Detected:
+        ImGui::Text("State: Detected");
+        break;
+    }
 }
