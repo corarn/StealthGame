@@ -3,6 +3,7 @@
 #include	"application.h"
 #include	"system/renderer.h"
 #include    "system/DebugUI.h"
+#include    "system/LineDrawer.h"
 #include    "system/CDirectInput.h"
 #include	"system/scenemanager.h"
 #include	"fpscontrol.h"
@@ -21,6 +22,9 @@ void gameinit()
 
 	// デバッグUIの初期化
 	DebugUI::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
+
+	// 敵の視界の扇などの線を描く前に、線の描画に使うシェーダーとバッファを1回だけ作る
+	LineDrawerInit();
 
 	// 今のシーンのゲームオブジェクトに、調整用の窓を描かせる
 	// DebugUI には登録を消す関数がないため、ゲームオブジェクトではなく static の関数を1回だけ登録し、シーンが変わっても消えた物を呼ばないようにする

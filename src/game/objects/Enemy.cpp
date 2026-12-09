@@ -4,6 +4,10 @@
 //----------------------------------------------------------------------------
 #include "Enemy.h"
 
+#include <cmath>    // std::sin・std::cos
+
+#include "../../system/DebugUI.h"    // DebugUI::IsVisible
+
 namespace
 {
     //============================================================================
@@ -40,6 +44,26 @@ void Enemy::Init()
 void Enemy::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
     // TODO: 巡回の道を歩く処理と、プレイヤーを見つける処理を入れる。入れるまでは、出てきた位置に立ったままにする
+}
+
+//----------------------------------------------------------------------------
+//! モデルと、F1 の調整モードのときだけ視界の扇の描画
+//----------------------------------------------------------------------------
+void Enemy::Draw(std::uint64_t deltaTimeMicrosec)
+{
+    // モデルを描く処理は Character::Draw にあるため、上書きしても最初に呼ぶ。呼ばないとモデルが消える
+    Character::Draw(deltaTimeMicrosec);
+
+    // 視界の扇は、見つける判定を目で確かめるための線で、遊ぶ人には見せない
+    if (!DebugUI::IsVisible())
+    {
+        return;
+    }
+
+    // Character::TurnToward と同じく、rot.y が 0 のときに +Z を向き、増えると上から見て右回りに回る決まりで、正面の向きを作る
+    const Vector3 forward = Vector3(std::sin(m_srt.rot.y), 0.0f, std::cos(m_srt.rot.y));
+
+    m_sightSensor.DrawViewFan(m_srt.pos, forward);
 }
 
 //----------------------------------------------------------------------------

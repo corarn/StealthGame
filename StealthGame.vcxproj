@@ -144,6 +144,7 @@
     <ClInclude Include="src\game\lighting\DirectionalLight.h" />
     <ClInclude Include="src\game\objects\Character.h" />
     <ClInclude Include="src\game\objects\Enemy.h" />
+    <ClInclude Include="src\game\ai\SightSensor.h" />
     <ClInclude Include="src\game\objects\Player.h" />
     <ClInclude Include="src\game\objects\Stage.h" />
     <ClInclude Include="src\game\scenes\GameScene.h" />
@@ -222,6 +223,7 @@
     <ClCompile Include="src\game\lighting\DirectionalLight.cpp" />
     <ClCompile Include="src\game\objects\Character.cpp" />
     <ClCompile Include="src\game\objects\Enemy.cpp" />
+    <ClCompile Include="src\game\ai\SightSensor.cpp" />
     <ClCompile Include="src\game\objects\Player.cpp" />
     <ClCompile Include="src\game\objects\Stage.cpp" />
     <ClCompile Include="src\game\scenes\GameScene.cpp" />
