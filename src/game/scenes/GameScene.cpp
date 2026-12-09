@@ -13,6 +13,7 @@
 #include "../objects/Enemy.h"                  // AddGameObject<Enemy> で作るため
 #include "../objects/Player.h"                 // AddGameObject<Player> で作るため
 #include "../objects/Stage.h"                  // AddGameObject<Stage> で作るため
+#include "../objects/StageLayout.h"            // AddGameObject<StageLayout> で作るため
 
 // 文字列 "GameScene" からこのクラスを生成するための登録
 // ヘッダーに書くと、include した cpp の数だけ登録されるため cpp に置く
@@ -58,6 +59,7 @@ void GameScene::Init()
     AddGameObject<FollowCamera>(/* layer = */ 0);
     AddGameObject<DirectionalLight>(/* layer = */ 0);
     AddGameObject<Stage>(/* layer = */ 1);
+    AddGameObject<StageLayout>(/* layer = */ 1);
     Player* player = AddGameObject<Player>(/* layer = */ 1);
     Enemy* enemy = AddGameObject<Enemy>(/* layer = */ 1);
 

@@ -72,11 +72,11 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <IncludePath>C:\directxtk\include;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)external;C:\directxtk\include;$(IncludePath)</IncludePath>
     <LibraryPath>C:\directxtk\lib\x64\Debug;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <IncludePath>C:\directxtk\include;$(IncludePath)</IncludePath>
+    <IncludePath>$(ProjectDir)external;C:\directxtk\include;$(IncludePath)</IncludePath>
     <LibraryPath>C:\directxtk\lib\x64\Release;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
@@ -147,6 +147,8 @@
     <ClInclude Include="src\game\ai\SightSensor.h" />
     <ClInclude Include="src\game\objects\Player.h" />
     <ClInclude Include="src\game\objects\Stage.h" />
+    <ClInclude Include="src\game\objects\StageLayout.h" />
+    <ClInclude Include="src\game\objects\BoxCollider.h" />
     <ClInclude Include="src\game\scenes\GameScene.h" />
     <ClInclude Include="src\fpscontrol.h" />
     <ClInclude Include="src\game.h" />
@@ -226,6 +228,7 @@
     <ClCompile Include="src\game\ai\SightSensor.cpp" />
     <ClCompile Include="src\game\objects\Player.cpp" />
     <ClCompile Include="src\game\objects\Stage.cpp" />
+    <ClCompile Include="src\game\objects\StageLayout.cpp" />
     <ClCompile Include="src\game\scenes\GameScene.cpp" />
     <ClCompile Include="src\game.cpp" />
     <ClCompile Include="src\main.cpp" />
