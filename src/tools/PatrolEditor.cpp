@@ -7,7 +7,9 @@
 #include <utility>
 
 #include "../game/objects/Player.h"
+#include "../system/DebugUI.h"
 #include "../system/imgui/imgui.h"
+#include "PatrolDrawer.h"
 #include "ToolText.h"
 
 namespace {
@@ -43,7 +45,12 @@ void PatrolEditor::Init() { Load(); }
 
 void PatrolEditor::Update(std::uint64_t /*delta_time_microsec*/) {}
 
-void PatrolEditor::Draw(std::uint64_t /*delta_time_microsec*/) {}
+void PatrolEditor::Draw(std::uint64_t /*delta_time_microsec*/) {
+  // 道の線は置くときの目安なので、遊ぶ人には見せない。
+  if (!DebugUI::IsVisible()) return;
+  patrol_tool::DrawRoutes(routes_, selected_route_index_,
+                          selected_point_index_);
+}
 
 void PatrolEditor::Dispose() {}
 
