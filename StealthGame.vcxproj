@@ -150,6 +150,7 @@
     <ClInclude Include="src\game\objects\Stage.h" />
     <ClInclude Include="src\game\objects\StageLayout.h" />
     <ClInclude Include="src\game\objects\BoxCollider.h" />
+    <ClInclude Include="src\game\objects\PatrolRoute.h" />
     <ClInclude Include="src\game\scenes\GameScene.h" />
     <ClInclude Include="src\fpscontrol.h" />
     <ClInclude Include="src\game.h" />
