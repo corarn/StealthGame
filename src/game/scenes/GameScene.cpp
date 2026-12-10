@@ -11,6 +11,7 @@
 #include "../input/LookController.h"
 #include "../lighting/DirectionalLight.h"
 #include "../objects/Enemy.h"
+#include "../objects/PatrolRouteLibrary.h"
 #include "../objects/Player.h"
 #include "../objects/Stage.h"
 #include "../objects/StageLayout.h"
@@ -63,6 +64,7 @@ void GameScene::Init()
     AddGameObject<DirectionalLight>(/* layer = */ 0);
     AddGameObject<Stage>(/* layer = */ 1);
     AddGameObject<StageLayout>(/* layer = */ 1);
+    AddGameObject<PatrolRouteLibrary>(/* layer = */ 1);
     Player* player = AddGameObject<Player>(/* layer = */ 1);
     Enemy*  enemy  = AddGameObject<Enemy>(/* layer = */ 1);
 
