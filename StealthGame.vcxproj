@@ -217,6 +217,9 @@
     <ClInclude Include="src\utility\animationsystem.h" />
     <ClInclude Include="src\utility\circle.h" />
     <ClInclude Include="src\utility\stopwatch.h" />
+    <ClInclude Include="src\tools\PatrolEditor.h" />
+    <ClInclude Include="src\tools\PatrolFile.h" />
+    <ClInclude Include="src\tools\ToolText.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Application.cpp" />
@@ -293,6 +296,8 @@
     <ClCompile Include="src\system\TriangleDrawer.cpp" />
     <ClCompile Include="src\system\utility.cpp" />
     <ClCompile Include="src\utility\animationsystem.cpp" />
+    <ClCompile Include="src\tools\PatrolEditor.cpp" />
+    <ClCompile Include="src\tools\PatrolFile.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shader\common.hlsl">

@@ -15,6 +15,8 @@
 #include "../objects/Stage.h"                  // AddGameObject<Stage> で作るため
 #include "../objects/StageLayout.h"            // AddGameObject<StageLayout> で作るため
 
+#include "../../tools/PatrolEditor.h"          // AddGameObject<PatrolEditor> で作るため
+
 // 文字列 "GameScene" からこのクラスを生成するための登録
 // ヘッダーに書くと、include した cpp の数だけ登録されるため cpp に置く
 REGISTER_CLASS(GameScene)
@@ -79,6 +81,9 @@ void GameScene::Init()
         .pos = ENEMY_SPAWN_POSITION,                        // 足元の位置。y は床の高さ 0
     };
     enemy->setSRT(enemySpawnSrt);
+
+    // 巡回の道を置く・直すエディター。F1 の窓が出ている間だけ動く。線は全部の物の後に描くため、一番後ろのレイヤー 3 に入れる
+    AddGameObject<PatrolEditor>(/* layer = */ 3);
 }
 
 //----------------------------------------------------------------------------
