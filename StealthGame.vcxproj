@@ -151,6 +151,7 @@
     <ClInclude Include="src\game\objects\StageLayout.h" />
     <ClInclude Include="src\game\objects\BoxCollider.h" />
     <ClInclude Include="src\game\objects\PatrolRoute.h" />
+    <ClInclude Include="src\game\objects\PatrolRouteLibrary.h" />
     <ClInclude Include="src\game\scenes\GameScene.h" />
     <ClInclude Include="src\fpscontrol.h" />
     <ClInclude Include="src\game.h" />
@@ -236,6 +237,7 @@
     <ClCompile Include="src\game\objects\Player.cpp" />
     <ClCompile Include="src\game\objects\Stage.cpp" />
     <ClCompile Include="src\game\objects\StageLayout.cpp" />
+    <ClCompile Include="src\game\objects\PatrolRouteLibrary.cpp" />
     <ClCompile Include="src\game\scenes\GameScene.cpp" />
     <ClCompile Include="src\game.cpp" />
     <ClCompile Include="src\main.cpp" />
