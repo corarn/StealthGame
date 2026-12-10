@@ -4,13 +4,13 @@
 //----------------------------------------------------------------------------
 #include "Stage.h"
 
-#include <iostream>    // std::cout
+#include <iostream>
 
-#include "../../system/CGmdlMesh.h"            // モデルファイルの読み込み
-#include "../../system/CGmdlMeshRenderer.h"    // m_renderer の作成と破棄に完全な型が必要
-#include "../../system/CShader.h"              // ShaderManager に登録するシェーダーの型
-#include "../../system/meshmanager.h"          // ShaderManager
-#include "../../system/renderer.h"             // Renderer::SetWorldMatrix
+#include "../../system/CGmdlMesh.h"
+#include "../../system/CGmdlMeshRenderer.h"
+#include "../../system/CShader.h"
+#include "../../system/meshmanager.h"
+#include "../../system/renderer.h"
 
 namespace
 {
@@ -55,7 +55,7 @@ void Stage::Init()
         ShaderManager::Register<CShader>(SHADER_KEY, std::move(shader));
     }
 
-    // 読み込みに失敗した場合はモデルを描かずにゲームを続け、原因をコンソールに残す
+    // 読み込みに失敗した場合は、原因をコンソールに出力し、ゲームを続ける
     CGmdlMesh mesh{};
     if (!mesh.Load(MODEL_PATH))
     {
@@ -63,7 +63,8 @@ void Stage::Init()
         return;
     }
 
-    // 頂点・インデックス・テクスチャは CGmdlMeshRenderer::Init で m_renderer 側へ移されるため、mesh は Init を抜けたときに破棄してよい
+    // 頂点・インデックス・テクスチャは、CGmdlMeshRenderer::Init で m_renderer 側へ移される
+    // そのため、mesh は Init を抜けたときに破棄してよい
     m_renderer = std::make_unique<CGmdlMeshRenderer>();
     m_renderer->Init(mesh);
 }

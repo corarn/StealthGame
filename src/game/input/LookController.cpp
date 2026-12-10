@@ -4,10 +4,10 @@
 //----------------------------------------------------------------------------
 #include "LookController.h"
 
-#include <algorithm>    // std::clamp
+#include <algorithm>
 
-#include "../../system/DebugUI.h"         // 調整用の窓を出しているかを読む DebugUI::IsVisible
-#include "../../system/Inputmanager.h"    // マウスの動いた量を読む CInputManager
+#include "../../system/DebugUI.h"
+#include "../../system/Inputmanager.h"
 
 namespace
 {
@@ -16,11 +16,13 @@ namespace
     //============================================================================
     //!@{
 
-    //! 見下ろせる限界。真下の -90° では視線とカメラの上向き (0, 1, 0) が重なり、画面の上を決められなくなるため、1° 手前で止める
+    //! 見下ろせる限界。真下の -90° では、視線とカメラの上向き (0, 1, 0) が重なり、画面の上を決められない
+    //! そのため、1° 手前で止める
     constexpr float MIN_PITCH_RAD = DirectX::XMConvertToRadians(-89.0f);
 
     //! 見上げられる限界。理由は MIN_PITCH_RAD と同じ
-    //! TODO: 深く見上げるとカメラがプレイヤーの 1m 以内に入り、土台の nearPlane（1m）で体が切れて見えるため、画面を見て決め直す
+    //! TODO: 画面を見て決め直す
+    //! 深く見上げると、カメラがプレイヤーの 1m 以内に入り、camera.cpp の nearPlane（1m）で体が切れて見える
     constexpr float MAX_PITCH_RAD = DirectX::XMConvertToRadians(89.0f);
 
     //!@}
@@ -43,7 +45,7 @@ void LookController::Init()
 }
 
 //----------------------------------------------------------------------------
-//! マウスの動いた量からの向きの更新
+//! マウスの動いた量で、向きを更新する
 //----------------------------------------------------------------------------
 void LookController::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
@@ -53,7 +55,8 @@ void LookController::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
         return;
     }
 
-    // マウスの量は「このフレームで手が動いた量」なので、WASD の移動と違って時間を掛けない。掛けると、1秒に30回の画面では60回の画面の2倍回ってしまう
+    // マウスの量は「このフレームで手が動いた量」なので、WASD の移動と違って時間を掛けない
+    // 掛けると、1秒に30回の画面では、60回の画面の2倍回ってしまう
     const CInputManager& input = CInputManager::GetInstance();
     m_yawRad += static_cast<float>(input.GetMouseDeltaX()) * m_mouseSensitivityRadPerDot;
 
@@ -77,7 +80,7 @@ void LookController::Dispose()
 }
 
 //----------------------------------------------------------------------------
-//! 左右の向きの指定。プレイヤーを出すときにシーンで同じ向きを渡し、カメラが真後ろから映し始めるようにするために使う
+//! 左右の向き（Yaw）を指定する
 //----------------------------------------------------------------------------
 void LookController::SetYawRad(float yawRad)
 {

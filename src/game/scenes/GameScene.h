@@ -20,7 +20,7 @@ public:
     //  シーンに切り替えたときの準備
     virtual void Init() override;
 
-    //  1フレームぶんのシーン内の状態の更新
+    //  1フレームぶんの、シーン内の状態の更新
     //! @param [in] deltaTimeMicrosec 前のフレームからの経過時間（マイクロ秒）
     virtual void Update(std::uint64_t deltaTimeMicrosec) override;
 

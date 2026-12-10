@@ -4,13 +4,13 @@
 //----------------------------------------------------------------------------
 #include "Player.h"
 
-#include <cfloat>      // FLT_EPSILON
-#include <chrono>      // マイクロ秒から秒への変換
-#include <cmath>       // std::sin、std::cos
+#include <cfloat>
+#include <chrono>
+#include <cmath>
 
-#include "../input/LookController.h"           // GetGameObject<LookController> の型の判定と、向きの読み取りに完全な型が必要
-#include "../../system/imgui/imgui.h"          // ImGui::SliderFloat
-#include "../../system/Inputmanager.h"         // キー入力の CInputManager と、DIK_W などのキー番号
+#include "../input/LookController.h"
+#include "../../system/imgui/imgui.h"
+#include "../../system/Inputmanager.h"
 
 namespace
 {
@@ -44,10 +44,12 @@ namespace
     //! スライダーで選べる一番速い速さ（メートル毎秒）。人が全力で走る約 8m/s まで試せる
     constexpr float MAX_MOVE_SPEED_PER_SEC = 8.0f;
 
-    //! スライダーで選べる一番小さい加速度（メートル毎秒毎秒）。3 では走る速さ 3m/s まで約 1 秒かかり、これより小さい値では、キーを押してから動き出すまでが遅すぎて操作に使えない
+    //! スライダーで選べる一番小さい加速度（メートル毎秒毎秒）
+    //! 3 では、走る速さ 3m/s まで約 1 秒かかる。これより小さい値では、動き出すまでが遅すぎて操作に使えない
     constexpr float MIN_ACCELERATION_PER_SEC2 = 3.0f;
 
-    //! スライダーで選べる一番大きい加速度（メートル毎秒毎秒）。100 では走る速さ 3m/s まで約 2 フレームで、加速と減速の無い動きとほぼ同じ見た目を試せる
+    //! スライダーで選べる一番大きい加速度（メートル毎秒毎秒）
+    //! 100 では、走る速さ 3m/s まで約 2 フレームになり、加速と減速の無い動きとほぼ同じ見た目を試せる
     constexpr float MAX_ACCELERATION_PER_SEC2 = 100.0f;
 
     //! スライダーで選べる一番小さい回る割合。0 だと体が回らなくなる
@@ -78,7 +80,7 @@ void Player::Init()
 //----------------------------------------------------------------------------
 void Player::Update(std::uint64_t deltaTimeMicrosec)
 {
-    // 土台から渡される時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられる秒の小数に直す
+    // 引数の時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられるよう、秒の小数に直す
     const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
 
     // 見る向きがわからないと画面の奥の向きを計算できないため、LookController が無いフレームは歩かない
@@ -156,7 +158,8 @@ void Player::DrawDebugUI()
 {
     ImGui::SeparatorText("Player");
 
-    // 端を固定の数にし、どのスライダーを動かしても、ほかのスライダーのつまみの位置が変わらないようにする。歩くと走るは端が同じなので、つまみの位置をそのまま見比べられる
+    // 端を固定の数にし、どのスライダーを動かしても、ほかのスライダーのつまみが動かないようにする
+    // 歩くと走るは端が同じなので、つまみの位置をそのまま見比べられる
     // AlwaysClamp：Ctrl+クリックで数字を打ったときも、端の外に出さない
     ImGui::SliderFloat("Walk Speed (m/s)",     &m_walkSpeedPerSec,     MIN_MOVE_SPEED_PER_SEC,    MAX_MOVE_SPEED_PER_SEC,    "%.2f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SliderFloat("Run Speed (m/s)",      &m_runSpeedPerSec,      MIN_MOVE_SPEED_PER_SEC,    MAX_MOVE_SPEED_PER_SEC,    "%.2f", ImGuiSliderFlags_AlwaysClamp);

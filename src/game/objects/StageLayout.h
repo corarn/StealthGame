@@ -11,9 +11,10 @@
 
 //============================================================================
 //! stage.json から読んだ、ステージの配置
-//! @detail stage.json は Init で1回だけ読みます。配置が必要な物は、シーンからこのオブジェクトを探して読んでください。
+//! @detail stage.json は Init で1回だけ読みます。
+//!         配置が必要な物は、シーンからこのオブジェクトを探して読んでください。
 //!         今読んでいるのは当たり判定の箱（colliders）だけです。
-//!         箱の枠の線は F1 の調整モードのときだけ描くため、カメラより後に Draw が呼ばれるレイヤー 1 以降に入れてください。
+//!         カメラより後に Draw が呼ばれるよう、レイヤー 1 以降に入れてください。箱の枠の線を、カメラの視点で描くためです。
 //============================================================================
 class StageLayout : public GameObject
 {
@@ -40,7 +41,7 @@ public:
     //! @param [in] deltaTimeMicrosec (未使用) GameObject::Update と同じ形にするための引数
     virtual void Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 
-    //  F1 の調整モードのときだけ、当たり判定の箱の枠の線の描画
+    //  F1 の調整モードのときだけ、当たり判定の箱の枠を線で描く
     //! @param [in] deltaTimeMicrosec (未使用) GameObject::Draw と同じ形にするための引数
     virtual void Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 

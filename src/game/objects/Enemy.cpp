@@ -4,13 +4,13 @@
 //----------------------------------------------------------------------------
 #include "Enemy.h"
 
-#include <chrono>    // マイクロ秒から秒への変換
-#include <cmath>     // std::sin・std::cos
+#include <chrono>
+#include <cmath>
 
-#include "../../system/DebugUI.h"        // DebugUI::IsVisible
-#include "../../system/imgui/imgui.h"    // ImGui::SeparatorText、ImGui::Text
-#include "Player.h"                      // GetGameObject<Player> の型の判定に完全な型が必要
-#include "StageLayout.h"                 // GetGameObject<StageLayout> の型の判定に完全な型が必要
+#include "../../system/DebugUI.h"
+#include "../../system/imgui/imgui.h"
+#include "Player.h"
+#include "StageLayout.h"
 
 namespace
 {
@@ -57,12 +57,12 @@ void Enemy::Init()
 //----------------------------------------------------------------------------
 void Enemy::Update(std::uint64_t deltaTimeMicrosec)
 {
-    // 土台から渡される時間はマイクロ秒の整数のため、秒の小数で持つ反応の秒数と比べられるように直す
+    // 引数の時間はマイクロ秒の整数のため、反応の秒数と比べられるよう、秒の小数に直す
     const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
 
     // TODO: 巡回の道を歩く処理を入れる。入れるまでは、出てきた位置に立ったままにする
 
-    // プレイヤーかステージの配置が無いフレームは、前のフレームの判定の結果のままにする
+    // プレイヤーかステージの配置が無いフレームは、前のフレームで判定した結果のままにする
     const Player*      player      = m_ownerscene->GetGameObject<Player>();
     const StageLayout* stageLayout = m_ownerscene->GetGameObject<StageLayout>();
 
@@ -84,11 +84,10 @@ void Enemy::Update(std::uint64_t deltaTimeMicrosec)
 }
 
 //----------------------------------------------------------------------------
-//! 視界に映っている範囲と、映り続けている秒数からの状態の決定
+//! 視界に映っている範囲と、映り続けている秒数で、状態を決める
 //----------------------------------------------------------------------------
 void Enemy::UpdateState(float deltaTimeSec)
 {
-    // 範囲が変わっても秒数を 0 に戻さないのは、遠い範囲で見ていた相手が近づいたときに、遠い範囲で見ていた秒数のぶん早く見つけるため
     switch (m_sightSensor.GetTargetVisibility())
     {
     case SightSensor::TargetVisibility::OutOfSight:
@@ -99,7 +98,7 @@ void Enemy::UpdateState(float deltaTimeSec)
     case SightSensor::TargetVisibility::InFarSight:
         m_targetVisibleTimeSec += deltaTimeSec;
 
-        // 気づいていないときだけ怪しむ状態に上げる。見つけた相手が遠い範囲へ下がっても、見つけたままにするため
+        // Detected から Suspicious へ下げないよう、気づいていないときだけ上げる
         if (m_state == State::Unaware && m_targetVisibleTimeSec >= m_farReactionTimeSec)
         {
             m_state = State::Suspicious;
@@ -117,7 +116,7 @@ void Enemy::UpdateState(float deltaTimeSec)
 }
 
 //----------------------------------------------------------------------------
-//! モデルと、F1 の調整モードのときだけ視界の扇の描画
+//! モデルを描き、F1 の調整モードのときだけ視界の扇も描く
 //----------------------------------------------------------------------------
 void Enemy::Draw(std::uint64_t deltaTimeMicrosec)
 {
@@ -138,7 +137,7 @@ void Enemy::Draw(std::uint64_t deltaTimeMicrosec)
 //----------------------------------------------------------------------------
 Vector3 Enemy::CalculateForward() const
 {
-    // Character::TurnToward と同じく、rot.y が 0 のときに +Z を向き、増えると上から見て右回りに回る決まりで向きを作る
+    // Character::TurnToward と同じ rot.y の決まりで、向きを作る
     return Vector3(std::sin(m_srt.rot.y), 0.0f, std::cos(m_srt.rot.y));
 }
 
@@ -151,7 +150,7 @@ void Enemy::Dispose()
 }
 
 //----------------------------------------------------------------------------
-//! 今の状態の文字の表示
+//! 今の状態を文字で表示する
 //----------------------------------------------------------------------------
 void Enemy::DrawDebugUI()
 {

@@ -12,8 +12,10 @@
 //============================================================================
 //! プレイヤーを後ろ上から映すカメラ
 //! @detail ほかのゲームオブジェクトより先に Draw を呼ぶ必要があるため、レイヤー 0 に入れてください。
-//!         映す位置は Update ではなく Draw で決めます。Update はレイヤーの順に呼ばれるため、レイヤー 0 の Update ではプレイヤーが動く前の位置しか読めないからです。
-//!         映す向きは LookController から読みます。プレイヤーも同じ向きで歩くため、向きは FollowCamera ではなく LookController に置きます。
+//!         映す位置は、Update ではなく Draw で決めます。
+//!         Update はレイヤーの順に呼ばれるため、レイヤー 0 の Update では、プレイヤーが動く前の位置しか読めません。
+//!         映す向きは LookController から読みます。
+//!         プレイヤーも同じ向きで歩くため、向きは FollowCamera ではなく LookController に置きます。
 //============================================================================
 class FollowCamera : public GameObject
 {
@@ -36,7 +38,7 @@ public:
     //  シーンに入ったときの準備
     virtual void Init() override;
 
-    //  1フレームぶんの状態の更新。映す位置は Draw で決めるため、何もしない
+    //  何もしない。映す位置は Draw で決める
     //! @param [in] deltaTimeMicrosec (未使用) GameObject::Update と同じ形にするための引数
     virtual void Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 

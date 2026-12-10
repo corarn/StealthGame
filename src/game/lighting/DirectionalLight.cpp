@@ -20,7 +20,8 @@ namespace
     //! LIGHT_COLOR に掛ける強さ。stage.json の moon.intensity の値
     constexpr float INTENSITY = 0.35f;
 
-    //! 全方向から一様に当たる光の強さ。月の光だけでは影の側が真っ黒で形が見えないため、画面を見て決めた仮の値
+    //! 全方向から一様に当たる光の強さ。月の光だけでは、影の側が真っ黒で形が見えない
+    //! 0.3 は、画面を見て決めた仮の値
     constexpr float AMBIENT = 0.3f;
 
     //!@}

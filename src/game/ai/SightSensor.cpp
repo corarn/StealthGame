@@ -4,12 +4,12 @@
 //----------------------------------------------------------------------------
 #include "SightSensor.h"
 
-#include <cmath>      // std::atan2・std::sin・std::cos
-#include <cstdint>    // std::int32_t
+#include <cmath>
+#include <cstdint>
 
-#include "../../system/LineDrawer.h"    // LineDrawerDraw・SetLineWidth
-#include "../collision/Collision.h"     // CollisionSegmentBox
-#include "../objects/BoxCollider.h"     // 引数 boxColliders の要素のメンバーを読むため
+#include "../../system/LineDrawer.h"
+#include "../collision/Collision.h"
+#include "../objects/BoxCollider.h"
 
 namespace
 {
@@ -18,10 +18,12 @@ namespace
     //============================================================================
     //!@{
 
-    //! 床と同じ高さに描くと、床の面と線が重なって線がちらつくため、床から上げる高さ。5cm は、床に描いた線として見える低さの仮の値
+    //! 床から線を上げる高さ。床と同じ高さに描くと、床の面と線が重なって線がちらつく
+    //! 5cm は、床に描いた線として見える低さの仮の値
     constexpr float FAN_HEIGHT_ABOVE_FLOOR = 0.05f;
 
-    //! 1つの弧を分ける直線の数。左右 45° ずつの弧を16本に分けると1本は約 5.6° で、50m 先でも弧と直線のずれは約 6cm
+    //! 1つの弧を分ける直線の数。左右 45° ずつの弧を16本に分けると、1本は約 5.6° になる
+    //! 50m 先でも、弧と直線のずれは約 6cm
     constexpr std::int32_t ARC_SEGMENT_COUNT = 16;
 
     //! SetLineWidth に渡す太さ。画面の上での太さではないため、カメラから遠い線ほど細く見える。0.05 は仮の値
@@ -60,7 +62,7 @@ namespace
     //! @param  [in] start ワールド座標の始点
     //! @param  [in] end   ワールド座標の終点。start と同じ点は渡さない
     //! @param  [in] color SelectFanColor で選ばれた色
-    //! @detail LineDrawerDraw の引数は「始点・長さ1の向き・長さ」の形のため、2点をその形に直してから描きます。
+    //! @detail 2点を、始点と長さ1の向きと長さに直してから描きます。LineDrawerDraw の引数が、始点と向きと長さのためです。
     //----------------------------------------------------------------------------
     void DrawFanLine(const Vector3& start, const Vector3& end, const Color& color)
     {
@@ -123,7 +125,7 @@ namespace
 }    // namespace
 
 //----------------------------------------------------------------------------
-//! 見る相手が視界のどの範囲にいるかの判定と、判定の結果の保存
+//! 見る相手が視界のどの範囲にいるかを判定して保存する
 //----------------------------------------------------------------------------
 void SightSensor::UpdateTargetVisibility(const Vector3& eyePosition, const Vector3& forward, const Vector3& targetPosition, const std::vector<BoxCollider>& boxColliders)
 {
@@ -142,18 +144,19 @@ void SightSensor::UpdateTargetVisibility(const Vector3& eyePosition, const Vecto
         return;
     }
 
-    // 同じ位置にいる相手には向きを作れず、Normalize で長さ1にできないため、角度を調べずに近い範囲の扱いにする
+    // 同じ位置にいる相手への向きは長さ 0 で、Normalize できない。角度を調べずに近い範囲の扱いにする
     if (distanceSquared <= 0.0f)
     {
         m_targetVisibility = TargetVisibility::InNearSight;
         return;
     }
 
-    // 扇と同じ角度から正面の向きを作り直すと、長さ1になり、長さ 0 の forward でも扇と同じ +Z を正面として判定される
+    // 正面の向きは、扇と同じ atan2 の角度から作り直す。長さ 0 の forward でも、扇と同じ +Z が正面になるため
     const float facingYawRad  = std::atan2(forward.x, forward.z);
     const Vector3 flatForward = Vector3(std::sin(facingYawRad), 0.0f, std::cos(facingYawRad));
 
-    // 長さ1どうしの内積は、2つの向きのなす角の cos になる。cos は角が大きいほど小さいため、片側の角度の cos より小さければ、正面から片側の角度の外側にいる
+    // 長さ1どうしの内積は、2つの向きがなす角の cos になる
+    // cos は角が大きいほど小さいため、内積が片側の角度の cos より小さい相手は、角度の外側にいる
     toTarget.Normalize();
 
     if (flatForward.Dot(toTarget) < std::cos(m_halfViewAngleRad))
@@ -162,7 +165,7 @@ void SightSensor::UpdateTargetVisibility(const Vector3& eyePosition, const Vecto
         return;
     }
 
-    // 相手が距離と角度の範囲の中にいる場合だけ箱を調べ、範囲の外の相手には箱の数だけの判定をしない
+    // 箱を調べるのは、距離と角度の範囲の中にいる相手だけにする。範囲の外の相手で、箱の数だけ判定しないため
     for (const BoxCollider& boxCollider : boxColliders)
     {
         // フェンスや門のように向こうが見える箱は、視線をさえぎらない
@@ -192,7 +195,7 @@ SightSensor::TargetVisibility SightSensor::GetTargetVisibility() const
 }
 
 //----------------------------------------------------------------------------
-//! 視界の範囲を表す、床に沿った扇の線の描画
+//! 視界の範囲を、床に沿った扇の線で描く
 //----------------------------------------------------------------------------
 void SightSensor::DrawViewFan(const Vector3& viewerPosition, const Vector3& forward) const
 {
@@ -206,7 +209,6 @@ void SightSensor::DrawViewFan(const Vector3& viewerPosition, const Vector3& forw
     // 線の太さは、ほかの線の描画で変えられている場合があるため、描くたびに設定する
     SetLineWidth(LINE_WIDTH);
 
-    // 扇の左右の辺は遠い距離まで描き、近い距離の弧は扇の中の境目として描く
     DrawFanLine(center, CalculateArcPoint(center, leftEdgeYawRad,  m_farViewDistance), color);
     DrawFanLine(center, CalculateArcPoint(center, rightEdgeYawRad, m_farViewDistance), color);
     DrawArc(center, leftEdgeYawRad, rightEdgeYawRad, m_farViewDistance,  color);

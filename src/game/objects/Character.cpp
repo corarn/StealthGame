@@ -4,15 +4,15 @@
 //----------------------------------------------------------------------------
 #include "Character.h"
 
-#include <cfloat>      // FLT_EPSILON
-#include <cmath>       // std::atan2
-#include <iostream>    // std::cout
+#include <cfloat>
+#include <cmath>
+#include <iostream>
 
-#include "../../system/CGmdlMesh.h"            // モデルファイルの読み込み
-#include "../../system/CGmdlMeshRenderer.h"    // m_renderer の作成と破棄に完全な型が必要
-#include "../../system/CShader.h"              // ShaderManager に登録するシェーダーの型
-#include "../../system/meshmanager.h"          // ShaderManager
-#include "../../system/renderer.h"             // Renderer::SetWorldMatrix
+#include "../../system/CGmdlMesh.h"
+#include "../../system/CGmdlMeshRenderer.h"
+#include "../../system/CShader.h"
+#include "../../system/meshmanager.h"
+#include "../../system/renderer.h"
 
 namespace
 {
@@ -73,7 +73,6 @@ void Character::LoadModel(const char* modelPath)
         ShaderManager::Register<CShader>(SHADER_KEY, std::move(shader));
     }
 
-    // 読み込みに失敗した場合はモデルを描かずにゲームを続け、原因をコンソールに残す
     CGmdlMesh mesh{};
     if (!mesh.Load(modelPath))
     {
@@ -81,7 +80,8 @@ void Character::LoadModel(const char* modelPath)
         return;
     }
 
-    // 頂点・インデックス・テクスチャは CGmdlMeshRenderer::Init で m_renderer 側へ移されるため、mesh は LoadModel を抜けたときに破棄してよい
+    // 頂点・インデックス・テクスチャは、CGmdlMeshRenderer::Init で m_renderer 側へ移される
+    // そのため、mesh は LoadModel を抜けたときに破棄してよい
     m_renderer = std::make_unique<CGmdlMeshRenderer>();
     m_renderer->Init(mesh);
 }
@@ -91,13 +91,15 @@ void Character::LoadModel(const char* modelPath)
 //----------------------------------------------------------------------------
 void Character::MoveInDirection(const Vector3& direction, float targetSpeedPerSec, float accelerationPerSec2, float deltaTimeSec)
 {
-    // 目標の速度へ一度に変えると動き出しと止まり方が1フレームで切り替わるため、1フレームで変える量を加速度と経過時間の積までにする
+    // 目標の速度へ一度に変えると、動き出しと止まり方が1フレームで切り替わる
+    // 1フレームで変える量は、加速度と経過時間の積までにする
     const Vector3 targetVelocityPerSec     = direction * targetSpeedPerSec;
     const Vector3 velocityDifferencePerSec = targetVelocityPerSec - m_velocityPerSec;
     const float   differenceLengthPerSec   = velocityDifferencePerSec.Length();
     const float   maxChangePerSec          = accelerationPerSec2 * deltaTimeSec;
 
-    // 残りの差が1フレームで変える量以下のときは、目標の速度にそろえる。そろえないと、変える量が残りの差より大きいフレームで速度が目標を超え、止まるときに速度がちょうど 0 にならない
+    // 残りの差が1フレームで変える量以下のときは、目標の速度にそろえる
+    // そろえないと、速度が目標を超えるフレームができ、止まるときに速度がちょうど 0 にならない
     if (differenceLengthPerSec <= maxChangePerSec)
     {
         m_velocityPerSec = targetVelocityPerSec;
@@ -113,11 +115,11 @@ void Character::MoveInDirection(const Vector3& direction, float targetSpeedPerSe
 }
 
 //----------------------------------------------------------------------------
-//! 向かせたい向きへの、体の左右の角度の補間
+//! 体の左右の角度を、向かせたい向きへ少しずつ回す
 //----------------------------------------------------------------------------
 void Character::TurnToward(const Vector3& direction, float turnRatePerFrame)
 {
-    // 止まっているときは atan2(0, 0) の結果が 0 になり、手を離すたびに +Z を向いてしまうため、回さない
+    // 止まっているときは回さない。atan2(0, 0) の結果が 0 になり、手を離すたびに +Z を向いてしまうため
     if (direction.x * direction.x + direction.z * direction.z < FLT_EPSILON)
     {
         return;

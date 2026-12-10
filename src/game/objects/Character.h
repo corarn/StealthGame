@@ -12,7 +12,8 @@ class CGmdlMeshRenderer;
 
 //============================================================================
 //! プレイヤーと敵に共通する動きと見た目を持たせる、キャラクターの基底クラス
-//! @detail Init・Update・Dispose は書かずに純粋仮想関数のまま残しています。子クラスで書き忘れた場合はビルドエラーになります。
+//! @detail Init・Update・Dispose は書かずに、純粋仮想関数のまま残しています。
+//!         子クラスで書き忘れた場合は、ビルドエラーになります。
 //!         Draw は、モデルを描く処理がプレイヤーと敵で同じため、このクラスで書いています。
 //============================================================================
 class Character : public GameObject
@@ -50,11 +51,12 @@ public:
 protected:
     //  Draw で描くモデルの読み込み
     //! @param  [in] modelPath 実行ファイルの作業フォルダからの相対パス。テクスチャはこのファイルの中に入っている
-    //! @detail 子クラスの Init で1回呼びます。読み込みに失敗した場合は、原因をコンソールに出力し、モデルを描かずにゲームを続けます。
+    //! @detail 子クラスの Init で1回呼びます。
+    //!         読み込みに失敗した場合は、原因をコンソールに出力し、ゲームを続けます。
     void LoadModel(const char* modelPath);
 
 private:
-    //! LoadModel で作った描画用のデータ。LoadModel を呼んでいない場合と、読み込みに失敗した場合は nullptr のままで、何も描かない
+    //! LoadModel で作った描画用のデータ。LoadModel を呼んでいない場合と、読み込みに失敗した場合は nullptr
     std::unique_ptr<CGmdlMeshRenderer> m_renderer = nullptr;
 
     //!@}
@@ -70,10 +72,11 @@ protected:
     //! @param  [in] accelerationPerSec2 大きいほど早く目標の速さになる。0 では速度が変わらない
     //! @param  [in] deltaTimeSec        前のフレームからの経過時間（秒）
     //! @detail 速度を目標の速度へ、1秒あたり accelerationPerSec2 ずつ近づけてから、位置を動かします。
-    //!         例：加速度 30、1フレーム 1/60 秒では、速度は1フレームに 0.5m/s ずつ変わります。止まった状態から目標 3m/s までは 6 フレームで、向きを長さ 0 にすると 6 フレームでちょうど 0 に戻ります。
+    //!         例：加速度 30、1フレーム 1/60 秒では、速度は1フレームに 0.5m/s ずつ変わります。
+    //!         止まった状態から目標 3m/s までは 6 フレームです。向きを長さ 0 にすると、6 フレームでちょうど 0 に戻ります。
     void MoveInDirection(const Vector3& direction, float targetSpeedPerSec, float accelerationPerSec2, float deltaTimeSec);
 
-    //  向かせたい向きへの、体の左右の角度の補間
+    //  体の左右の角度を、向かせたい向きへ少しずつ回す
     //! @param  [in] direction        向かせたい向き。Y は使わない
     //! @param  [in] turnRatePerFrame 1フレームで差の何割回るか。0 で回らず、1 で一気に向く
     //! @detail 1回呼ぶと、向かせたい角度との差の turnRatePerFrame 倍だけ回ります。
