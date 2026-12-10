@@ -16,6 +16,7 @@
 #include "PatrolFile.h"
 
 class Player;
+class TopViewCamera;
 
 class PatrolEditor : public GameObject {
  public:
@@ -33,13 +34,31 @@ class PatrolEditor : public GameObject {
 
   // 窓の中の区切りごとに分けたもの。上から順に呼ぶ。
   void DrawFileSection();
+  void DrawTopViewSection();
   void DrawRouteListSection();
   void DrawRouteSection(patrol_tool::Route* route);
   void DrawPointListSection(patrol_tool::Route* route);
   void DrawPointSection(patrol_tool::Point* point);
 
+  // 上から見る画面での、マウスとキーの操作。窓の上にマウスがあるときは、
+  // 窓の操作を優先して何もしない。
+  // - 左クリック: 点の上なら選んでドラッグで動かす。点の無い所なら、選んでいる
+  //   道に点を足して、そのままドラッグで動かせるようにする
+  // - 右ドラッグ: 画面を動かす。ホイール: マウスの下を中心に寄る・引く
+  // - Delete キー: 選んでいる点を消す
+  void HandleTopViewInput();
+
+  // 上から見る画面で、点の番号と道の名前を、点の横に文字で出す。
+  void DrawTopViewLabels();
+
+  // 画面の screen_position から kPickRadiusPx 以内で一番近い点を探す。
+  // 見つかったら true を返し、その道と点の番号を入れる。
+  bool PickPoint(const Vector2& screen_position, const Vector2& screen_size,
+                 int* route_index, int* point_index) const;
+
   void AddRoute();
   void DeleteSelectedRoute();
+  void DeleteSelectedPoint();
 
   // 選んでいる点の後ろに新しい点を入れる。何も選んでいないときは最後に足す。
   // 入れた点を選ぶ。
@@ -62,6 +81,11 @@ class PatrolEditor : public GameObject {
   bool has_unsaved_changes_ = false;
   // 最後に読み込み・保存したときの結果。窓に出す（UTF-8）。
   std::string status_message_;
+
+  // Init で作り、シーンが持つ。PatrolEditor と同じときにシーンから消える。
+  TopViewCamera* top_view_camera_ = nullptr;
+  // 上から見る画面で、左ボタンを押したまま点を動かしている間 true。
+  bool is_dragging_point_ = false;
 };
 
 #endif  // SRC_TOOLS_PATROL_EDITOR_H_

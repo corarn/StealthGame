@@ -221,6 +221,7 @@
     <ClInclude Include="src\tools\PatrolEditor.h" />
     <ClInclude Include="src\tools\PatrolFile.h" />
     <ClInclude Include="src\tools\ToolText.h" />
+    <ClInclude Include="src\tools\TopViewCamera.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Application.cpp" />
@@ -300,6 +301,7 @@
     <ClCompile Include="src\tools\PatrolDrawer.cpp" />
     <ClCompile Include="src\tools\PatrolEditor.cpp" />
     <ClCompile Include="src\tools\PatrolFile.cpp" />
+    <ClCompile Include="src\tools\TopViewCamera.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shader\common.hlsl">

@@ -11,6 +11,7 @@
 #include "../system/imgui/imgui.h"
 #include "PatrolDrawer.h"
 #include "ToolText.h"
+#include "TopViewCamera.h"
 
 namespace {
 
@@ -28,6 +29,14 @@ constexpr size_t kNameBufferSize = 64;
 // 点の座標をドラッグで動かすときの、1ピクセルあたりのメートル。
 constexpr float kPositionDragSpeed = 0.05f;
 
+// 上から見る画面で、クリックした所から何ピクセル以内の点を「その点を押した」
+// とみなすか。点の印（× の大きさ 0.3m）より少し広く、指で押しやすい大きさ。
+constexpr float kPickRadiusPx = 12.0f;
+
+// ホイール1目盛りで、映す広さを何倍にするか。1 より小さいので、ホイールを
+// 前に回す（値が正）と寄る。
+constexpr float kZoomStepRatio = 0.85f;
+
 // 角度を -180〜180 度に収める。プレイヤーの rot.y は回り続けると 360 度を
 // 超えるため。
 float WrapDegrees(float degrees) {
@@ -41,7 +50,12 @@ float WrapDegrees(float degrees) {
 PatrolEditor::PatrolEditor(SceneBase* owning_scene)
     : GameObject(owning_scene) {}
 
-void PatrolEditor::Init() { Load(); }
+void PatrolEditor::Init() {
+  Load();
+  // レイヤー 0 は、FollowCamera が先に入っている。後から入れた TopViewCamera
+  // の Draw は FollowCamera より後に呼ばれるので、視点を上書きできる。
+  top_view_camera_ = m_ownerscene->AddGameObject<TopViewCamera>(0);
+}
 
 void PatrolEditor::Update(std::uint64_t /*delta_time_microsec*/) {}
 
@@ -62,6 +76,7 @@ void PatrolEditor::DrawDebugUI() {
   ImGui::SetNextWindowSize(ImVec2(440.0f, 620.0f), ImGuiCond_FirstUseEver);
   if (ImGui::Begin("Patrol Editor")) {
     DrawFileSection();
+    DrawTopViewSection();
     DrawRouteListSection();
 
     patrol_tool::Route* route = GetSelectedRoute();
@@ -74,6 +89,182 @@ void PatrolEditor::DrawDebugUI() {
     }
   }
   ImGui::End();
+
+  // マウスが窓の上にあるかは、全部の窓を出し終えてから判断する。
+  if (top_view_camera_ != nullptr && top_view_camera_->is_active()) {
+    HandleTopViewInput();
+    DrawTopViewLabels();
+  }
+}
+
+void PatrolEditor::DrawTopViewSection() {
+  ImGui::SeparatorText(U8(u8"上から見る"));
+  if (top_view_camera_ == nullptr) return;
+
+  bool is_active = top_view_camera_->is_active();
+  if (ImGui::Checkbox(U8(u8"上から見る画面にする"), &is_active)) {
+    top_view_camera_->set_active(is_active);
+    // 切りかえた直後に、自分がどこにいるかわかるように、プレイヤーを真ん中に
+    // 映す。
+    const Player* player = FindPlayer();
+    if (is_active && player != nullptr) {
+      top_view_camera_->set_center(player->getSRT().pos);
+    }
+  }
+  if (!top_view_camera_->is_active()) return;
+
+  float view_height = top_view_camera_->view_height();
+  if (ImGui::SliderFloat(U8(u8"映す広さ (m)"), &view_height,
+                         TopViewCamera::kMinViewHeight,
+                         TopViewCamera::kMaxViewHeight, "%.0f",
+                         ImGuiSliderFlags_Logarithmic)) {
+    top_view_camera_->set_view_height(view_height);
+  }
+
+  float cut_height = top_view_camera_->cut_height();
+  if (ImGui::SliderFloat(U8(u8"これより上は消す高さ (m)"), &cut_height,
+                         TopViewCamera::kMinCutHeight,
+                         TopViewCamera::kMaxCutHeight, "%.1f")) {
+    top_view_camera_->set_cut_height(cut_height);
+  }
+
+  const Player* player = FindPlayer();
+  ImGui::BeginDisabled(player == nullptr);
+  if (ImGui::Button(U8(u8"プレイヤーを真ん中に映す"))) {
+    top_view_camera_->set_center(player->getSRT().pos);
+  }
+  ImGui::EndDisabled();
+
+  ImGui::TextDisabled(U8(u8"左クリック：点を足す／点をドラッグ：動かす"));
+  ImGui::TextDisabled(
+      U8(u8"右ドラッグ：画面を動かす／ホイール：寄る・引く／Delete：点を消す"));
+  if (GetSelectedRoute() == nullptr) {
+    ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.3f, 1.0f), "%s",
+                       U8(u8"道を選ぶと、クリックで点を足せます"));
+  }
+}
+
+void PatrolEditor::HandleTopViewInput() {
+  const ImGuiIO& io = ImGui::GetIO();
+  if (!ImGui::IsMousePosValid()) return;  // マウスがゲームの画面の外にある
+
+  const Vector2 screen_size(io.DisplaySize.x, io.DisplaySize.y);
+  const Vector2 mouse(io.MousePos.x, io.MousePos.y);
+
+  // 点を動かしている途中は、マウスが窓の上を通っても動かし続ける。
+  if (is_dragging_point_) {
+    patrol_tool::Point* point = GetSelectedPoint();
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || point == nullptr) {
+      is_dragging_point_ = false;
+    } else {
+      const Vector3 ground = top_view_camera_->ScreenToGround(mouse, screen_size);
+      if (point->pos.x != ground.x || point->pos.z != ground.z) {
+        point->pos.x = ground.x;
+        point->pos.z = ground.z;
+        has_unsaved_changes_ = true;
+      }
+    }
+  }
+
+  // 入力欄に文字を打っている間の Delete は、文字を消すためのもの。
+  if (!io.WantCaptureKeyboard && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+    DeleteSelectedPoint();
+  }
+
+  if (io.WantCaptureMouse) return;  // マウスが窓の上にある
+
+  if (io.MouseWheel != 0.0f) {
+    // マウスの下にある地面の位置が、寄ったあとも同じ所に映るように、真ん中を
+    // ずらす。
+    const Vector3 before = top_view_camera_->ScreenToGround(mouse, screen_size);
+    top_view_camera_->set_view_height(top_view_camera_->view_height() *
+                                      std::pow(kZoomStepRatio, io.MouseWheel));
+    const Vector3 after = top_view_camera_->ScreenToGround(mouse, screen_size);
+    top_view_camera_->set_center(top_view_camera_->center() + before - after);
+  }
+
+  if (ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+    // 画面の上は +Z なので、マウスを下へ動かすと（y が増えると）、地図を
+    // 下へ引っぱった形になり、真ん中は +Z へずれる。
+    const float meters_per_pixel =
+        top_view_camera_->view_height() / screen_size.y;
+    Vector3 center = top_view_camera_->center();
+    center.x -= io.MouseDelta.x * meters_per_pixel;
+    center.z += io.MouseDelta.y * meters_per_pixel;
+    top_view_camera_->set_center(center);
+  }
+
+  if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    int route_index = -1;
+    int point_index = -1;
+    if (PickPoint(mouse, screen_size, &route_index, &point_index)) {
+      selected_route_index_ = route_index;
+      selected_point_index_ = point_index;
+      is_dragging_point_ = true;
+    } else if (patrol_tool::Route* route = GetSelectedRoute()) {
+      patrol_tool::Point point;
+      point.pos = top_view_camera_->ScreenToGround(mouse, screen_size);
+      InsertPointAfterSelection(route, point);
+      is_dragging_point_ = true;
+    }
+  }
+}
+
+void PatrolEditor::DrawTopViewLabels() {
+  const Vector2 screen_size(ImGui::GetIO().DisplaySize.x,
+                            ImGui::GetIO().DisplaySize.y);
+  // 背景の描画リストは、3D の画面より手前、ImGui の窓より奥に描かれる。
+  ImDrawList* draw_list = ImGui::GetBackgroundDrawList();
+
+  const ImU32 selected_color = IM_COL32(255, 255, 255, 255);
+  const ImU32 other_color = IM_COL32(200, 160, 220, 200);
+  // 点の印に文字が重ならないよう、右上にずらす。
+  const ImVec2 label_offset(8.0f, -20.0f);
+
+  for (int route_index = 0; route_index < static_cast<int>(routes_.size());
+       ++route_index) {
+    const patrol_tool::Route& route = routes_[route_index];
+    const ImU32 color =
+        route_index == selected_route_index_ ? selected_color : other_color;
+
+    for (int point_index = 0;
+         point_index < static_cast<int>(route.points.size()); ++point_index) {
+      const Vector2 screen = top_view_camera_->GroundToScreen(
+          route.points[point_index].pos, screen_size);
+      const ImVec2 position(screen.x + label_offset.x,
+                            screen.y + label_offset.y);
+
+      // 最初の点には道の名前も付けて、どの道かわかるようにする。
+      std::string label = std::to_string(point_index);
+      if (point_index == 0) label = route.name + " " + label;
+      draw_list->AddText(position, color, label.c_str());
+    }
+  }
+}
+
+bool PatrolEditor::PickPoint(const Vector2& screen_position,
+                             const Vector2& screen_size, int* route_index,
+                             int* point_index) const {
+  float nearest_distance_squared = kPickRadiusPx * kPickRadiusPx;
+  bool is_found = false;
+
+  for (int r = 0; r < static_cast<int>(routes_.size()); ++r) {
+    const std::vector<patrol_tool::Point>& points = routes_[r].points;
+    for (int p = 0; p < static_cast<int>(points.size()); ++p) {
+      const Vector2 screen =
+          top_view_camera_->GroundToScreen(points[p].pos, screen_size);
+      const float distance_squared =
+          Vector2::DistanceSquared(screen, screen_position);
+      // 同じ距離なら先に見つけた点にする（<= ではなく <）。
+      if (distance_squared < nearest_distance_squared) {
+        nearest_distance_squared = distance_squared;
+        *route_index = r;
+        *point_index = p;
+        is_found = true;
+      }
+    }
+  }
+  return is_found;
 }
 
 void PatrolEditor::DrawFileSection() {
@@ -239,13 +430,7 @@ void PatrolEditor::DrawPointListSection(patrol_tool::Route* route) {
   const bool has_selected_point = GetSelectedPoint() != nullptr;
 
   ImGui::BeginDisabled(!has_selected_point);
-  if (ImGui::Button(U8(u8"選んだ点を消す"))) {
-    route->points.erase(route->points.begin() + selected_point_index_);
-    // 続けて消せるよう、次の点（最後の点を消したときは1つ前の点）を選ぶ。
-    selected_point_index_ = std::min(
-        selected_point_index_, static_cast<int>(route->points.size()) - 1);
-    has_unsaved_changes_ = true;
-  }
+  if (ImGui::Button(U8(u8"選んだ点を消す"))) DeleteSelectedPoint();
 
   ImGui::SameLine();
   ImGui::BeginDisabled(selected_point_index_ <= 0);
@@ -353,6 +538,18 @@ void PatrolEditor::DeleteSelectedRoute() {
   selected_route_index_ =
       std::min(selected_route_index_, static_cast<int>(routes_.size()) - 1);
   selected_point_index_ = -1;
+  has_unsaved_changes_ = true;
+}
+
+void PatrolEditor::DeleteSelectedPoint() {
+  patrol_tool::Route* route = GetSelectedRoute();
+  if (GetSelectedPoint() == nullptr) return;
+
+  route->points.erase(route->points.begin() + selected_point_index_);
+  // 続けて消せるよう、次の点（最後の点を消したときは1つ前の点）を選ぶ。
+  selected_point_index_ = std::min(selected_point_index_,
+                                   static_cast<int>(route->points.size()) - 1);
+  is_dragging_point_ = false;
   has_unsaved_changes_ = true;
 }
 
