@@ -15,6 +15,8 @@
 #include "../gameobject/gameobject.h"
 #include "PatrolFile.h"
 
+class Player;
+
 class PatrolEditor : public GameObject {
  public:
   explicit PatrolEditor(SceneBase* owning_scene);
@@ -29,7 +31,35 @@ class PatrolEditor : public GameObject {
   void Load();
   void Save();
 
+  // 窓の中の区切りごとに分けたもの。上から順に呼ぶ。
+  void DrawFileSection();
+  void DrawRouteListSection();
+  void DrawRouteSection(patrol_tool::Route* route);
+  void DrawPointListSection(patrol_tool::Route* route);
+  void DrawPointSection(patrol_tool::Point* point);
+
+  void AddRoute();
+  void DeleteSelectedRoute();
+
+  // 選んでいる点の後ろに新しい点を入れる。何も選んでいないときは最後に足す。
+  // 入れた点を選ぶ。
+  void InsertPointAfterSelection(patrol_tool::Route* route,
+                                 const patrol_tool::Point& point);
+
+  patrol_tool::Route* GetSelectedRoute();
+  patrol_tool::Point* GetSelectedPoint();
+
+  // 道の数・点の数が変わったあとに、選んでいる番号が範囲の外を指さないように
+  // 直す。
+  void ClampSelection();
+
+  Player* FindPlayer() const;
+
   std::vector<patrol_tool::Route> routes_;
+  int selected_route_index_ = -1;  // -1 は何も選んでいない
+  // selected_route_index_ の道の中の番号。-1 は何も選んでいない。
+  int selected_point_index_ = -1;
+  bool has_unsaved_changes_ = false;
   // 最後に読み込み・保存したときの結果。窓に出す（UTF-8）。
   std::string status_message_;
 };
