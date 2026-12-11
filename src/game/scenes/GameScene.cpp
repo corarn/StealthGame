@@ -90,11 +90,13 @@ namespace
     constexpr float DETECTED_MARK_AREA_HALF_WIDTH_PX = 40.0f;
     constexpr float DETECTED_MARK_AREA_HEIGHT_PX     = 60.0f;
 
-    //! 左右の真ん中にそろえて描く、MelodyLine の文字の設定
+    //! 左右の真ん中にそろえて描く文字の設定
+    //! MelodyLine-free は大文字の英語・ひらがな・漢字の形が空のため、全部の形がある NotoSansJP-Black を使う
     FontData MakeCenteredFont(float fontSizePx)
     {
         FontData fontData;
-        fontData.font          = FontList::FontName::MelodyLine;
+        // FontName::Google は、DirectWrite.h の GetDefaultFontPaths で NotoSansJP-Black.otf を指す
+        fontData.font          = FontList::FontName::Google;
         fontData.fontSize      = fontSizePx;
         fontData.textAlignment = DWRITE_TEXT_ALIGNMENT_CENTER;
         return fontData;
