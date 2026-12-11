@@ -83,3 +83,12 @@ bool GameFlow::IsPlaying() const
 {
     return m_state == State::Playing;
 }
+
+//----------------------------------------------------------------------------
+//! scene の中の GameFlow が、プレイ中か
+//----------------------------------------------------------------------------
+bool GameFlow::IsPlayingIn(SceneBase* scene)
+{
+    const GameFlow* gameFlow = scene->GetGameObject<GameFlow>();
+    return gameFlow != nullptr && gameFlow->IsPlaying();
+}

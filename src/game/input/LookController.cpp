@@ -8,6 +8,7 @@
 
 #include "../../system/DebugUI.h"
 #include "../../system/Inputmanager.h"
+#include "../objects/GameFlow.h"
 
 namespace
 {
@@ -49,6 +50,12 @@ void LookController::Init()
 //----------------------------------------------------------------------------
 void LookController::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
+    // タイトル中にマウスを動かしても、プレイを始めたときの見る向きがずれないようにする
+    if (!GameFlow::IsPlayingIn(m_ownerscene))
+    {
+        return;
+    }
+
     // 調整用の窓を出している間はマウスをスライダーの操作に使うため、見る向きを変えない
     if (DebugUI::IsVisible())
     {

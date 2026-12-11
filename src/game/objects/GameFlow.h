@@ -58,6 +58,12 @@ public:
     //! @retval false タイトル中
     bool IsPlaying() const;
 
+    //  scene の中の GameFlow が、プレイ中か
+    //! @param [in] scene GameFlow を探すシーン。nullptr は渡さない
+    //! @retval true  プレイ中
+    //! @retval false タイトル中か、scene に GameFlow が無い
+    static bool IsPlayingIn(SceneBase* scene);
+
     //!@}
     //--------------------------------------------------------------
     //! @name 状態

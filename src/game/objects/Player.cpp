@@ -11,6 +11,7 @@
 #include "../input/LookController.h"
 #include "../../system/imgui/imgui.h"
 #include "../../system/Inputmanager.h"
+#include "GameFlow.h"
 
 namespace
 {
@@ -80,6 +81,12 @@ void Player::Init()
 //----------------------------------------------------------------------------
 void Player::Update(std::uint64_t deltaTimeMicrosec)
 {
+    // タイトル中に WASD を押しても、プレイヤーが歩き出さないようにする
+    if (!GameFlow::IsPlayingIn(m_ownerscene))
+    {
+        return;
+    }
+
     // 引数の時間はマイクロ秒の整数のため、メートル毎秒の速さと掛けられるよう、秒の小数に直す
     const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
 

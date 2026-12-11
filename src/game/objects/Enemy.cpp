@@ -9,6 +9,7 @@
 
 #include "../../system/DebugUI.h"
 #include "../../system/imgui/imgui.h"
+#include "GameFlow.h"
 #include "Player.h"
 #include "StageLayout.h"
 
@@ -57,6 +58,12 @@ void Enemy::Init()
 //----------------------------------------------------------------------------
 void Enemy::Update(std::uint64_t deltaTimeMicrosec)
 {
+    // タイトル中は、プレイヤーが視界に入っても見つけないようにする
+    if (!GameFlow::IsPlayingIn(m_ownerscene))
+    {
+        return;
+    }
+
     // 引数の時間はマイクロ秒の整数のため、反応の秒数と比べられるよう、秒の小数に直す
     const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
 
