@@ -35,15 +35,21 @@ public:
     //!@}
 
 private:
-    //  タイトルの文字のフォントを読み込む
-    void InitTitleText();
+    //  画面に重ねる文字のフォントを読み込む
+    void InitTextWriters();
 
     //  作品の名前と、始め方の案内を描く
     void DrawTitleText();
 
-    //! 作品の名前を描く。始め方の案内と文字の大きさが違うため、別に持つ
-    DirectWrite m_titleNameWriter;
+    //  敵がプレイヤーを見つけている間、敵の頭の上に印を描く
+    void DrawDetectedMark();
 
-    //! 始め方の案内を描く
-    DirectWrite m_startPromptWriter;
+    //! 見出しを描く。1つの DirectWrite に設定できる文字の大きさは1つだけのため、大きさごとに分ける
+    DirectWrite m_largeTextWriter;
+
+    //! 見出しの下に出す案内を描く
+    DirectWrite m_smallTextWriter;
+
+    //! 敵の頭の上の印を描く。印だけ色が違うため、ほかの文字とは分ける
+    DirectWrite m_detectedMarkWriter;
 };

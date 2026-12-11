@@ -54,17 +54,33 @@ namespace
     //!@}
 
     //! 作品の名前。ロゴの画像ができるまで使う、仮の文字
-    constexpr const char* TITLE_NAME_TEXT  = "ステルスゲーム";
-    constexpr float TITLE_NAME_FONT_SIZE_PX = 96.0f;
+    constexpr const char* TITLE_NAME_TEXT = "ステルスゲーム";
 
     //! 作品の名前の下に出す、始め方の案内
-    constexpr const char* START_PROMPT_TEXT  = "Enter でスタート";
-    constexpr float START_PROMPT_FONT_SIZE_PX = 36.0f;
+    constexpr const char* START_PROMPT_TEXT = "Enter でスタート";
+
+    //! 見出しは大きく、案内は見出しより目立たない大きさにする
+    constexpr float LARGE_TEXT_FONT_SIZE_PX = 96.0f;
+    constexpr float SMALL_TEXT_FONT_SIZE_PX = 36.0f;
 
     //! 文字を描く範囲。横幅いっぱいにすると、中央そろえの文字は画面の真ん中に描かれる
-    constexpr float SCREEN_WIDTH_PX = static_cast<float>(SCREEN_WIDTH);
-    const D2D1_RECT_F TITLE_NAME_AREA   = D2D1::RectF(0.0f, 220.0f, SCREEN_WIDTH_PX, 340.0f);
-    const D2D1_RECT_F START_PROMPT_AREA = D2D1::RectF(0.0f, 440.0f, SCREEN_WIDTH_PX, 500.0f);
+    constexpr float SCREEN_WIDTH_PX   = static_cast<float>(SCREEN_WIDTH);
+    const D2D1_RECT_F UPPER_TEXT_AREA = D2D1::RectF(0.0f, 220.0f, SCREEN_WIDTH_PX, 340.0f);
+    const D2D1_RECT_F LOWER_TEXT_AREA = D2D1::RectF(0.0f, 440.0f, SCREEN_WIDTH_PX, 500.0f);
+
+    //! 敵がプレイヤーを見つけたときに、敵の頭の上に出す印
+    constexpr const char* DETECTED_MARK_TEXT = "!";
+
+    //! 印の文字の大きさ。720px の画面で、印の高さが約 31px になる値
+    //! 文字の大きさの約 7 割が印の高さになるため、31px ÷ 0.7 で約 44px
+    constexpr float DETECTED_MARK_FONT_SIZE_PX = 44.0f;
+
+    //! 見つかったことが一目でわかるオレンジ色。雪の白と夜の青のどちらとも違う色
+    const D2D1_COLOR_F DETECTED_MARK_COLOR = D2D1::ColorF(0xF2A93B);
+
+    //! 印を描く範囲の、横幅の半分と高さ。文字が切れないよう、文字の大きさより少し大きくする
+    constexpr float DETECTED_MARK_AREA_HALF_WIDTH_PX = 40.0f;
+    constexpr float DETECTED_MARK_AREA_HEIGHT_PX     = 60.0f;
 
     //! 左右の真ん中にそろえて描く、MelodyLine の文字の設定
     FontData MakeCenteredFont(float fontSizePx)
@@ -90,13 +106,13 @@ void GameScene::Init()
     // SceneBase::Draw では、レイヤー 0 から順に Draw が呼ばれる
     // 視点と光は、何かを描く前に GPU へ送る必要があるため、見える物はレイヤー 1 以降に入れる
     LookController* lookController = AddGameObject<LookController>(/* layer = */ 0);
-    AddGameObject<FollowCamera>(/* layer = */ 0);
+    AddGameObject<FollowCamera>    (/* layer = */ 0);
     AddGameObject<DirectionalLight>(/* layer = */ 0);
-    AddGameObject<Stage>(/* layer = */ 1);
-    AddGameObject<StageLayout>(/* layer = */ 1);
+    AddGameObject<Stage>           (/* layer = */ 1);
+    AddGameObject<StageLayout>     (/* layer = */ 1);
     AddGameObject<PatrolRouteLibrary>(/* layer = */ 1);
     Player* player = AddGameObject<Player>(/* layer = */ 1);
-    Enemy*  enemy  = AddGameObject<Enemy>(/* layer = */ 1);
+    Enemy*  enemy  = AddGameObject<Enemy> (/* layer = */ 1);
 
     const SRT playerSpawnSrt
     {
@@ -119,7 +135,7 @@ void GameScene::Init()
     // 巡回の道を置く・直すエディター。線を全部の物の後に描くため、一番後ろのレイヤー 3 に入れる
     AddGameObject<PatrolEditor>(/* layer = */ 3);
 
-    InitTitleText();
+    InitTextWriters();
 }
 
 //----------------------------------------------------------------------------
@@ -130,6 +146,14 @@ void GameScene::Update(std::uint64_t deltaTimeMicrosec)
     // ゲームオブジェクトの更新と、追加待ちの反映は、SceneBase::Update の中にある。GameScene だけの処理より先に呼ぶ
     // 呼び忘れた場合、ゲームオブジェクトの Update が1回も呼ばれない
     SceneBase::Update(deltaTimeMicrosec);
+
+    // 何で失敗になるかを1か所で読めるように、失敗の条件はシーンの Update に書く
+    GameFlow*    gameFlow = GetGameObject<GameFlow>();
+    const Enemy* enemy    = GetGameObject<Enemy>();
+    if (gameFlow != nullptr && enemy != nullptr && enemy->HasDetectedPlayer())
+    {
+        gameFlow->NotifyPlayerSpotted();
+    }
 }
 
 //----------------------------------------------------------------------------
@@ -140,10 +164,21 @@ void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
     // ゲームオブジェクトは SceneBase::Draw で描く。後から描いた物が手前に重なるため、GameScene だけの描画より先に呼ぶ
     SceneBase::Draw(deltaTimeMicrosec);
 
-    // タイトル中だけ、ステージの絵の上に文字を重ねる
-    if (!GameFlow::IsPlayingIn(this))
+    const GameFlow* gameFlow = GetGameObject<GameFlow>();
+    if (gameFlow == nullptr)
     {
+        return;
+    }
+    switch (gameFlow->GetState())
+    {
+    case GameFlow::State::Title:
         DrawTitleText();
+        break;
+    case GameFlow::State::Playing:
+    case GameFlow::State::Spotted:
+    case GameFlow::State::Failed:
+        DrawDetectedMark();
+        break;
     }
 }
 
@@ -153,21 +188,27 @@ void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
 void GameScene::Dispose()
 {
     // シーンを抜けたあとに、使わないフォントを読み込んだままにしないため
-    m_titleNameWriter.Shutdown();
-    m_startPromptWriter.Shutdown();
+    m_largeTextWriter.Shutdown();
+    m_smallTextWriter.Shutdown();
+    m_detectedMarkWriter.Shutdown();
 }
 
 //----------------------------------------------------------------------------
-//! タイトルの文字のフォントを読み込む
+//! 画面に重ねる文字のフォントを読み込む
 //----------------------------------------------------------------------------
-void GameScene::InitTitleText()
+void GameScene::InitTextWriters()
 {
     // SetFont は、Init でフォントを読み込んだあとでないと失敗する
-    m_titleNameWriter.Init(Renderer::GetSwapChain());
-    m_titleNameWriter.SetFont(MakeCenteredFont(TITLE_NAME_FONT_SIZE_PX));
+    m_largeTextWriter.Init(Renderer::GetSwapChain());
+    m_largeTextWriter.SetFont(MakeCenteredFont(LARGE_TEXT_FONT_SIZE_PX));
 
-    m_startPromptWriter.Init(Renderer::GetSwapChain());
-    m_startPromptWriter.SetFont(MakeCenteredFont(START_PROMPT_FONT_SIZE_PX));
+    m_smallTextWriter.Init(Renderer::GetSwapChain());
+    m_smallTextWriter.SetFont(MakeCenteredFont(SMALL_TEXT_FONT_SIZE_PX));
+
+    FontData detectedMarkFont = MakeCenteredFont(DETECTED_MARK_FONT_SIZE_PX);
+    detectedMarkFont.Color    = DETECTED_MARK_COLOR;
+    m_detectedMarkWriter.Init(Renderer::GetSwapChain());
+    m_detectedMarkWriter.SetFont(detectedMarkFont);
 }
 
 //----------------------------------------------------------------------------
@@ -175,6 +216,34 @@ void GameScene::InitTitleText()
 //----------------------------------------------------------------------------
 void GameScene::DrawTitleText()
 {
-    m_titleNameWriter.DrawString(TITLE_NAME_TEXT, TITLE_NAME_AREA);
-    m_startPromptWriter.DrawString(START_PROMPT_TEXT, START_PROMPT_AREA);
+    m_largeTextWriter.DrawString(TITLE_NAME_TEXT,   UPPER_TEXT_AREA);
+    m_smallTextWriter.DrawString(START_PROMPT_TEXT, LOWER_TEXT_AREA);
+}
+
+//----------------------------------------------------------------------------
+//! 敵がプレイヤーを見つけている間、敵の頭の上に印を描く
+//----------------------------------------------------------------------------
+void GameScene::DrawDetectedMark()
+{
+    const Enemy*        enemy        = GetGameObject<Enemy>();
+    const FollowCamera* followCamera = GetGameObject<FollowCamera>();
+    if (enemy == nullptr || followCamera == nullptr || !enemy->HasDetectedPlayer())
+    {
+        return;
+    }
+
+    // 敵がカメラの後ろにいるときは、画面に映らないため描かない
+    Vector2 markBottomPx = Vector2(0.0f, 0.0f);
+    if (!followCamera->ProjectToScreen(enemy->GetAboveHeadPosition(), &markBottomPx))
+    {
+        return;
+    }
+
+    // DrawString は範囲の上の端から文字を並べるため、範囲の高さを1行ぶんにして、印の下の端を頭の上に合わせる
+    const D2D1_RECT_F markArea = D2D1::RectF(
+        markBottomPx.x - DETECTED_MARK_AREA_HALF_WIDTH_PX,
+        markBottomPx.y - DETECTED_MARK_AREA_HEIGHT_PX,
+        markBottomPx.x + DETECTED_MARK_AREA_HALF_WIDTH_PX,
+        markBottomPx.y);
+    m_detectedMarkWriter.DrawString(DETECTED_MARK_TEXT, markArea, D2D1_DRAW_TEXT_OPTIONS_NONE, /* shadow = */ true);
 }

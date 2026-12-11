@@ -108,3 +108,31 @@ void FollowCamera::Dispose()
 {
     // m_camera と m_environment は FollowCamera と一緒に破棄されるため、ここで解放するものはない
 }
+
+//----------------------------------------------------------------------------
+//! ワールド座標の位置が、画面のどのピクセルに映るか
+//----------------------------------------------------------------------------
+bool FollowCamera::ProjectToScreen(const Vector3& worldPosition, Vector2* screenPositionPx) const
+{
+    // w を 1 にして、ビュー行列の平行移動も掛かるようにする
+    const Vector4   homogeneousPosition = Vector4(worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
+    const Matrix4x4 viewProjection      = m_camera.GetViewMatrix() * m_camera.GetProjMatrix();
+    const Vector4   clipPosition        = Vector4::Transform(homogeneousPosition, viewProjection);
+
+    // XMMatrixPerspectiveFovLH の w はカメラから見た奥行きのため、0 以下はカメラの後ろか真横
+    if (clipPosition.w <= 0.0f)
+    {
+        return false;
+    }
+
+    // w で割ると、画面の左端と下端が -1、右端と上端が 1 になる
+    // 幅 2 の範囲を 2 で割って 0〜1 にしてから、画面の幅と高さを掛ける
+    // 画面のピクセルは y が下向きのため、上下を反転する
+    const float ndcX           = clipPosition.x / clipPosition.w;
+    const float ndcY           = clipPosition.y / clipPosition.w;
+    const float screenWidthPx  = static_cast<float>(Application::GetWidth());
+    const float screenHeightPx = static_cast<float>(Application::GetHeight());
+    screenPositionPx->x = (ndcX + 1.0f) / 2.0f * screenWidthPx;
+    screenPositionPx->y = (1.0f - ndcY) / 2.0f * screenHeightPx;
+    return true;
+}

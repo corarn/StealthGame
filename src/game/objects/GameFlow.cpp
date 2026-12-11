@@ -4,8 +4,17 @@
 //----------------------------------------------------------------------------
 #include "GameFlow.h"
 
+#include <chrono>
+
 #include "../../system/imgui/imgui.h"
 #include "../../system/Inputmanager.h"
+
+namespace
+{
+    //! 見つかってから失敗にするまでの秒数。敵の頭の上の印を見て、見つかったとわかるための間
+    //! 1.2秒は仮の値。遊んで確かめながら決め直す
+    constexpr float SPOTTED_PAUSE_SEC = 1.2f;
+}    // namespace
 
 //----------------------------------------------------------------------------
 //! 所有者のシーンを指定した生成
@@ -23,9 +32,9 @@ void GameFlow::Init()
 }
 
 //----------------------------------------------------------------------------
-//! タイトル中に Enter が押されたら、プレイ中にする
+//! Enter でプレイを始め、見つかった直後の間が過ぎたら失敗にする
 //----------------------------------------------------------------------------
-void GameFlow::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
+void GameFlow::Update(std::uint64_t deltaTimeMicrosec)
 {
     switch (m_state)
     {
@@ -37,7 +46,21 @@ void GameFlow::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
         }
         break;
     case State::Playing:
-        // TODO: ゴールに着いたときと敵に見つかったときに、クリアと失敗の画面へ切り替える
+        // プレイ中から見つかった直後への切り替えは、NotifyPlayerSpotted の呼び出しで行う
+        break;
+    case State::Spotted:
+    {
+        // 引数の時間はマイクロ秒の整数のため、SPOTTED_PAUSE_SEC と比べられるよう、秒の小数に直す
+        const float deltaTimeSec = std::chrono::duration<float>(std::chrono::microseconds(deltaTimeMicrosec)).count();
+        m_spottedTimeSec += deltaTimeSec;
+        if (m_spottedTimeSec >= SPOTTED_PAUSE_SEC)
+        {
+            m_state = State::Failed;
+        }
+        break;
+    }
+    case State::Failed:
+        // TODO: R でリトライ、Enter でタイトルへ戻す
         break;
     }
 }
@@ -73,7 +96,21 @@ void GameFlow::DrawDebugUI()
     case State::Playing:
         ImGui::Text("State: Playing");
         break;
+    case State::Spotted:
+        ImGui::Text("State: Spotted (%.2f s)", m_spottedTimeSec);
+        break;
+    case State::Failed:
+        ImGui::Text("State: Failed");
+        break;
     }
+}
+
+//----------------------------------------------------------------------------
+//! 画面に重ねる文字を選ぶための、今の段階
+//----------------------------------------------------------------------------
+GameFlow::State GameFlow::GetState() const
+{
+    return m_state;
 }
 
 //----------------------------------------------------------------------------
@@ -91,4 +128,16 @@ bool GameFlow::IsPlayingIn(SceneBase* scene)
 {
     const GameFlow* gameFlow = scene->GetGameObject<GameFlow>();
     return gameFlow != nullptr && gameFlow->IsPlaying();
+}
+
+//----------------------------------------------------------------------------
+//! プレイ中なら、見つかった直後の段階にする
+//----------------------------------------------------------------------------
+void GameFlow::NotifyPlayerSpotted()
+{
+    if (m_state != State::Playing)
+    {
+        return;
+    }
+    m_state = State::Spotted;
 }
