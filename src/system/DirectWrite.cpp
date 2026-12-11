@@ -420,6 +420,20 @@ HRESULT DirectWrite::DrawString(
     return m_renderTarget->EndDraw();
 }
 
+HRESULT DirectWrite::FillRect(D2D1_RECT_F rect, D2D1_COLOR_F color)
+{
+    if (!m_renderTarget) { return E_FAIL; }
+
+    // Created on every call because the color can change between calls, separately from the text brush
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+    HRESULT hr = m_renderTarget->CreateSolidColorBrush(color, fillBrush.GetAddressOf());
+    if (FAILED(hr)) { return hr; }
+
+    m_renderTarget->BeginDraw();
+    m_renderTarget->FillRectangle(rect, fillBrush.Get());
+    return m_renderTarget->EndDraw();
+}
+
 HRESULT DirectWrite::CreateTextLayoutIfNeeded(const std::wstring& text)
 {
     if (!m_dwriteFactory || !m_textFormat || !m_renderTarget) { return E_FAIL; }

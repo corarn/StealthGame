@@ -44,6 +44,9 @@ private:
     //  敵がプレイヤーを見つけている間、敵の頭の上に印を描く
     void DrawDetectedMark();
 
+    //  失敗のあとに、ステージの絵を暗くして、上に重ねる文字を読みやすくする
+    void DarkenScreen();
+
     //! 見出しを描く。1つの DirectWrite に設定できる文字の大きさは1つだけのため、大きさごとに分ける
     DirectWrite m_largeTextWriter;
 

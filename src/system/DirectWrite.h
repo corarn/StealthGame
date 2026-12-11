@@ -168,6 +168,9 @@ public:
         D2D1_DRAW_TEXT_OPTIONS options = D2D1_DRAW_TEXT_OPTIONS_NONE,
         bool shadow = false);
 
+    // rect の範囲を color で塗る。文字より先に呼ぶと、文字の下に敷く板になる
+    HRESULT FillRect(D2D1_RECT_F rect, D2D1_COLOR_F color);
+
     HRESULT DrawStringPartial(
         const std::wstring& text,
         DirectX::SimpleMath::Vector2 pos,

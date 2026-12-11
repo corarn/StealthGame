@@ -68,6 +68,14 @@ namespace
     const D2D1_RECT_F UPPER_TEXT_AREA = D2D1::RectF(0.0f, 220.0f, SCREEN_WIDTH_PX, 340.0f);
     const D2D1_RECT_F LOWER_TEXT_AREA = D2D1::RectF(0.0f, 440.0f, SCREEN_WIDTH_PX, 500.0f);
 
+    //! 画面全体の範囲。失敗のあとに暗くするときに使う
+    constexpr float   SCREEN_HEIGHT_PX = static_cast<float>(SCREEN_HEIGHT);
+    const D2D1_RECT_F SCREEN_AREA      = D2D1::RectF(0.0f, 0.0f, SCREEN_WIDTH_PX, SCREEN_HEIGHT_PX);
+
+    //! 失敗のあとに画面へ重ねる、半透明の黒
+    //! 不透明さ 0.70 は仮の値。暗くしても、見つかった場所がうっすら見える値にする
+    const D2D1_COLOR_F FAILED_DARKEN_COLOR = D2D1::ColorF(D2D1::ColorF::Black, 0.70f);
+
     //! 敵がプレイヤーを見つけたときに、敵の頭の上に出す印
     constexpr const char* DETECTED_MARK_TEXT = "!";
 
@@ -106,10 +114,10 @@ void GameScene::Init()
     // SceneBase::Draw では、レイヤー 0 から順に Draw が呼ばれる
     // 視点と光は、何かを描く前に GPU へ送る必要があるため、見える物はレイヤー 1 以降に入れる
     LookController* lookController = AddGameObject<LookController>(/* layer = */ 0);
-    AddGameObject<FollowCamera>    (/* layer = */ 0);
-    AddGameObject<DirectionalLight>(/* layer = */ 0);
-    AddGameObject<Stage>           (/* layer = */ 1);
-    AddGameObject<StageLayout>     (/* layer = */ 1);
+    AddGameObject<FollowCamera>      (/* layer = */ 0);
+    AddGameObject<DirectionalLight>  (/* layer = */ 0);
+    AddGameObject<Stage>             (/* layer = */ 1);
+    AddGameObject<StageLayout>       (/* layer = */ 1);
     AddGameObject<PatrolRouteLibrary>(/* layer = */ 1);
     Player* player = AddGameObject<Player>(/* layer = */ 1);
     Enemy*  enemy  = AddGameObject<Enemy> (/* layer = */ 1);
@@ -174,10 +182,21 @@ void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
     case GameFlow::State::Title:
         DrawTitleText();
         break;
+
     case GameFlow::State::Playing:
+        DrawDetectedMark();
+        break;
+
     case GameFlow::State::Spotted:
+        DrawDetectedMark();
+        break;
+
     case GameFlow::State::Failed:
         DrawDetectedMark();
+        DarkenScreen();
+        break;
+
+    default:
         break;
     }
 }
@@ -246,4 +265,13 @@ void GameScene::DrawDetectedMark()
         markBottomPx.x + DETECTED_MARK_AREA_HALF_WIDTH_PX,
         markBottomPx.y);
     m_detectedMarkWriter.DrawString(DETECTED_MARK_TEXT, markArea, D2D1_DRAW_TEXT_OPTIONS_NONE, /* shadow = */ true);
+}
+
+//----------------------------------------------------------------------------
+//! 失敗のあとに、ステージの絵を暗くして、上に重ねる文字を読みやすくする
+//----------------------------------------------------------------------------
+void GameScene::DarkenScreen()
+{
+    // FillRect は、どの DirectWrite から呼んでも同じ画面に描くため、文字を描く物を使い回す
+    m_largeTextWriter.FillRect(SCREEN_AREA, FAILED_DARKEN_COLOR);
 }
