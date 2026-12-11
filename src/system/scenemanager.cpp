@@ -22,9 +22,15 @@ void SceneManager::SetCurrentScene(std::string currentscenename)
 	m_scenes[m_currentSceneName] = std::move(obj);
 }
 
-void SceneManager::RequestSceneChange(const std::string& sceneName)
+void SceneManager::RequestSceneChange(const std::string& sceneName, const std::string& sceneOptions)
 {
 	m_pendingSceneName = sceneName;
+	m_pendingSceneOptions = sceneOptions;
+}
+
+const std::string& SceneManager::GetCurrentSceneOptions()
+{
+	return m_currentSceneOptions;
 }
 
 void SceneManager::ApplyPendingSceneChange()
@@ -40,6 +46,9 @@ void SceneManager::ApplyPendingSceneChange()
 	// 予約を消してから作る。新しいシーンの Init の中でまた予約されたとき、その予約を消さないため
 	const std::string nextSceneName = m_pendingSceneName;
 	m_pendingSceneName.clear();
+	// 新しいシーンの Init で読めるよう、SetCurrentScene より前に置き換える
+	m_currentSceneOptions = m_pendingSceneOptions;
+	m_pendingSceneOptions.clear();
 	SetCurrentScene(nextSceneName);
 }
 

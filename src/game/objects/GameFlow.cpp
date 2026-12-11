@@ -18,6 +18,10 @@ namespace
 
     //! REGISTER_CLASS(GameScene) で登録された、ゲーム本編のシーンの名前
     constexpr const char* GAME_SCENE_NAME = "GameScene";
+
+    //! リトライで作り直したシーンを、タイトルを飛ばしてプレイ中から始めるための文字列
+    //! 「名前=値」の形は、Unreal Engine の OpenLevel の Options にならった
+    constexpr const char* START_PLAYING_SCENE_OPTIONS = "start=playing";
 }    // namespace
 
 //----------------------------------------------------------------------------
@@ -29,14 +33,18 @@ GameFlow::GameFlow(SceneBase* owningScene)
 }
 
 //----------------------------------------------------------------------------
-//! 最初の状態はメンバー変数の初期値で持つため、何もしない
+//! リトライで作り直したシーンなら、タイトルを飛ばしてプレイ中から始める
 //----------------------------------------------------------------------------
 void GameFlow::Init()
 {
+    if (SceneManager::GetCurrentSceneOptions() == START_PLAYING_SCENE_OPTIONS)
+    {
+        m_state = State::Playing;
+    }
 }
 
 //----------------------------------------------------------------------------
-//! Enter でプレイを始め、見つかってから間を置いて失敗にし、失敗のあとの Enter でタイトルへ戻す
+//! Enter でプレイを始め、見つかってから間を置いて失敗にし、失敗のあとは R でリトライ、Enter でタイトルへ戻す
 //----------------------------------------------------------------------------
 void GameFlow::Update(std::uint64_t deltaTimeMicrosec)
 {
@@ -64,9 +72,12 @@ void GameFlow::Update(std::uint64_t deltaTimeMicrosec)
         break;
     }
     case State::Failed:
-        // TODO: R でリトライする
-        // 同じシーンを作り直すと、プレイヤーと敵が最初の位置に戻り、タイトル中から始まる
-        if (CInputManager::GetInstance().IsKeyTriggered(DIK_RETURN))
+        // 同じシーンを作り直して、プレイヤーと敵を最初の位置に戻す
+        if (CInputManager::GetInstance().IsKeyTriggered(DIK_R))
+        {
+            SceneManager::RequestSceneChange(GAME_SCENE_NAME, START_PLAYING_SCENE_OPTIONS);
+        }
+        else if (CInputManager::GetInstance().IsKeyTriggered(DIK_RETURN))
         {
             SceneManager::RequestSceneChange(GAME_SCENE_NAME);
         }
