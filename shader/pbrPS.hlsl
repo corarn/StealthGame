@@ -242,6 +242,10 @@ static const float LIGHT_SHADOW_NORMAL_OFFSET = 0.05f;
 //! 星が見える暗い夜空にするため、前の表示値 (0.10, 0.18, 0.55) より暗い青にした
 static const float3 FOG_COLOR = float3(0.0040f, 0.0070f, 0.0200f);
 
+//! この不透明度より低いピクセルは描かない。金網の目や水たまりの外側を、テクスチャの透明度で切り抜くため
+//! glTF の alphaCutoff の既定値で、手本（Forward.hlsl の clip）と同じ 0.5
+static const float ALPHA_CUTOFF = 0.5f;
+
 //! 霧が掛かり始める、カメラからの距離（メートル）。広場の向かいの建物（約 30m 先）までは、灯りの色を霧で薄めない
 static const float FOG_START_DISTANCE = 30.0f;
 
@@ -930,6 +934,9 @@ float4 main(VertexOutput input) : SV_Target0
         baseColor.rgb *= ConvertSrgbToLinear(texel.rgb);
         baseColor.a   *= texel.a;
     }
+
+    // 透明な所を描くと、奥行きだけが書き込まれ、あとから描く奥の建物や地面が隠れて夜空が見えるため、捨てる
+    clip(baseColor.a - ALPHA_CUTOFF);
 
     const float3 albedo           = baseColor.rgb;
     const float  metallic         = saturate(m_pbrMetallic);
