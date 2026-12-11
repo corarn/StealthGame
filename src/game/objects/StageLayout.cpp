@@ -41,6 +41,12 @@ namespace
     //! フェンスや門のように、向こうが見える箱の色。視線をさえぎらない箱だと見分けられる灰色
     constexpr Color SEE_THROUGH_BOX_COLOR = Color(0.6f, 0.6f, 0.6f, 1.0f);
 
+    //! ゴールの箱の色。当たり判定の箱の水色・灰色と、扇の黄色・オレンジ・赤と見分けられる緑
+    constexpr Color GOAL_BOX_COLOR = Color(0.3f, 1.0f, 0.3f, 1.0f);
+
+    //! ゴールの枠の太さ。扇の線と同じ 0.05 にして、当たり判定の箱の枠より目立たせる
+    constexpr float GOAL_LINE_WIDTH = 0.05f;
+
     //!@}
 
     //----------------------------------------------------------------------------
@@ -78,10 +84,29 @@ namespace
     }
 
     //----------------------------------------------------------------------------
+    //! stage.json の extraction から作る、ゴールの箱
+    //! @param  [in] extraction center・half を持つ JSON のオブジェクト
+    //! @return 回っていない箱
+    //! @detail 2つのうち1つでも無いと、nlohmann::json の例外が投げられます。
+    //----------------------------------------------------------------------------
+    BoxCollider ReadGoalBox(const nlohmann::json& extraction)
+    {
+        const BoxCollider goalBox
+        {
+            .m_center   = ReadVector3(extraction.at("center")),
+            .m_halfSize = ReadVector3(extraction.at("half")),
+            .m_yawRad   = 0.0f,     // stage.json の extraction には yaw が無いため、回っていない箱にする
+            .m_isOpaque = false,    // ゴールは視線をさえぎらない
+        };
+
+        return goalBox;
+    }
+
+    //----------------------------------------------------------------------------
     //! 2点を結ぶ線の描画
     //! @param  [in] start ワールド座標の始点
     //! @param  [in] end   ワールド座標の終点。start と同じ点は渡さない
-    //! @param  [in] color OPAQUE_BOX_COLOR か SEE_THROUGH_BOX_COLOR
+    //! @param  [in] color OPAQUE_BOX_COLOR・SEE_THROUGH_BOX_COLOR・GOAL_BOX_COLOR のどれか
     //! @detail 2点を、始点と長さ1の向きと長さに直してから描きます。LineDrawerDraw の引数が、始点と向きと長さのためです。
     //!         TODO: SightSensor.cpp の DrawFanLine と同じ処理です。
     //!         2点を結ぶ線が3か所目で必要になったら、LineDrawer に2点を結ぶ関数を足して、まとめます。
@@ -98,7 +123,7 @@ namespace
     //----------------------------------------------------------------------------
     //! 箱の12本の辺を描く
     //! @param  [in] boxCollider 枠を描く箱。m_halfSize の X・Y・Z はどれも 0 より大きい
-    //! @param  [in] color       OPAQUE_BOX_COLOR か SEE_THROUGH_BOX_COLOR
+    //! @param  [in] color       OPAQUE_BOX_COLOR・SEE_THROUGH_BOX_COLOR・GOAL_BOX_COLOR のどれか
     //----------------------------------------------------------------------------
     void DrawBoxOutline(const BoxCollider& boxCollider, const Color& color)
     {
@@ -173,11 +198,15 @@ void StageLayout::Init()
         {
             m_boxColliders.push_back(ReadBoxCollider(collider));
         }
+
+        m_goalBox    = ReadGoalBox(stage.at("extraction"));
+        m_hasGoalBox = true;
     }
     catch (const nlohmann::json::exception& exception)
     {
         // 途中の箱で失敗した場合も、一部の壁だけがある状態にしないため、読んだ箱を全部消す
         m_boxColliders.clear();
+        m_hasGoalBox = false;
         std::cout << "StageLayout: " << STAGE_FILE_PATH << " を読めなかった: " << exception.what() << std::endl;
     }
 }
@@ -194,13 +223,20 @@ void StageLayout::Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 //----------------------------------------------------------------------------
 void StageLayout::Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec)
 {
-    // 箱の枠は、視線をさえぎる判定を目で確かめるための線で、遊ぶ人には見せない
+    // 線の太さは、ほかの線の描画で変えられている場合があるため、描くたびに設定する
+    // ゴールの枠は、遊ぶ人がどこまで入ればよいかを見るための線のため、調整モードでなくても描く
+    if (m_hasGoalBox)
+    {
+        SetLineWidth(GOAL_LINE_WIDTH);
+        DrawBoxOutline(m_goalBox, GOAL_BOX_COLOR);
+    }
+
+    // 当たり判定の箱の枠は、視線をさえぎる判定を目で確かめるための線で、遊ぶ人には見せない
     if (!DebugUI::IsVisible())
     {
         return;
     }
 
-    // 線の太さは、ほかの線の描画で変えられている場合があるため、描くたびに設定する
     SetLineWidth(LINE_WIDTH);
 
     for (const BoxCollider& boxCollider : m_boxColliders)

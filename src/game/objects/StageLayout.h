@@ -13,7 +13,7 @@
 //! stage.json から読んだ、ステージの配置
 //! @detail stage.json は Init で1回だけ読みます。
 //!         配置が必要な物は、シーンからこのオブジェクトを探して読んでください。
-//!         今読んでいるのは当たり判定の箱（colliders）だけです。
+//!         今読んでいるのは、当たり判定の箱（colliders）と、ゴールの箱（extraction）です。
 //!         カメラより後に Draw が呼ばれるよう、レイヤー 1 以降に入れてください。箱の枠の線を、カメラの視点で描くためです。
 //============================================================================
 class StageLayout : public GameObject
@@ -41,7 +41,7 @@ public:
     //! @param [in] deltaTimeMicrosec (未使用) GameObject::Update と同じ形にするための引数
     virtual void Update([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 
-    //  F1 の調整モードのときだけ、当たり判定の箱の枠を線で描く
+    //  ゴールの枠はいつも描き、F1 の調整モードのときだけ、当たり判定の箱の枠も描く
     //! @param [in] deltaTimeMicrosec (未使用) GameObject::Draw と同じ形にするための引数
     virtual void Draw([[maybe_unused]] std::uint64_t deltaTimeMicrosec) override;
 
@@ -67,6 +67,19 @@ public:
 private:
     //! Init で stage.json から読み、そのあとは変わらない
     std::vector<BoxCollider> m_boxColliders = {};
+
+    //!@}
+    //--------------------------------------------------------------
+    //! @name ゴールの箱
+    //--------------------------------------------------------------
+    //!@{
+
+    //! stage.json の extraction に書かれた、ゴールの範囲
+    //! 当たり判定には使わないが、枠を描く関数を当たり判定の箱と共通にするため、同じ型で持つ
+    BoxCollider m_goalBox = {};
+
+    //! stage.json から m_goalBox を読めたか。読めなかったときは、ゴールの枠を描かない
+    bool m_hasGoalBox = false;
 
     //!@}
 };
