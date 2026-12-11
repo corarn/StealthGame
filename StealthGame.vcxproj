@@ -288,7 +288,10 @@
     <ClCompile Include="src\system\LineDrawer.cpp" />
     <ClCompile Include="src\system\meshmanager.cpp" />
     <ClCompile Include="src\system\PlaneDrawer.cpp" />
-    <ClCompile Include="src\system\PostProcess.cpp" />
+    <ClCompile Include="src\system\PostProcess.cpp">
+      <!-- UTF-8 ソースの日本語文字列（F1 の窓のつまみの名前）を UTF-8 のまま埋め込む。ImGui 表示の文字化け対策 -->
+      <AdditionalOptions>/execution-charset:utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="src\system\renderer.cpp" />
     <ClCompile Include="src\system\scenemanager.cpp" />
     <ClCompile Include="src\system\SphereDrawer.cpp" />
@@ -344,6 +347,10 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="shader\postExposureCS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\postMilkyWayCS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>

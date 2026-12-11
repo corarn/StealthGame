@@ -96,4 +96,6 @@ void SceneBase::DrawDebugUI()
         }
     }
     ImGui::End();
+
+    PostProcess::DrawDebugUI();
 }

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -13,6 +14,7 @@
 #include <d3dcompiler.h>
 
 #include "../Application.h"
+#include "imgui/imgui.h"
 #include "renderer.h"
 
 namespace
@@ -54,6 +56,55 @@ namespace
 
     //!@}
 
+    //============================================================================
+    //! @name 天の川
+    //============================================================================
+    //!@{
+
+    //! 天の川の地図の大きさ。1 テクセルが約 0.09 度で、画面の 1 ピクセル（約 0.05 度）の約 2 倍
+    //! 授業は 8192 x 4096（256MB）だが、メモリを 1/4 にするため半分にした。塵の細い筋は少しぼやける
+    constexpr std::uint32_t MILKY_WAY_WIDTH_TEXELS  = 4096;
+    constexpr std::uint32_t MILKY_WAY_HEIGHT_TEXELS = 2048;
+    constexpr std::uint32_t MILKY_WAY_GROUP_SIZE    = 8;    //!< postMilkyWayCS.hlsl の GROUP_SIZE
+
+    //! 空を見る人の緯度（ラジアン、北緯 35 度）。授業の celestial.h の SkyRotation::Settings と同じ値
+    constexpr float OBSERVER_LATITUDE_RAD = 0.6109f;
+
+    //! 星の表の向きから銀河座標への回転（行優先）。授業の celestial.cpp の MakeCatalogueToGalacticMatrix と同じ値
+    constexpr std::array<std::array<float, 3>, 3> CATALOGUE_TO_GALACTIC =
+    { {
+        { -0.8734370902f, -0.4838350155f, -0.0548755604f },
+        { -0.4448296300f,  0.7469822445f,  0.4941094279f },
+        { -0.1980763734f,  0.4559837762f, -0.8676661490f },
+    } };
+
+    //!@}
+    //============================================================================
+    //! @name F1 の窓のつまみ
+    //============================================================================
+    //!@{
+
+    constexpr float MIN_EXPOSURE_COMPENSATION_EV = -3.0f;
+    constexpr float MAX_EXPOSURE_COMPENSATION_EV = 3.0f;
+    constexpr float MAX_BLOOM_STRENGTH           = 2.0f;
+    constexpr float MAX_MILKY_WAY_STRENGTH       = 8.0f;
+    constexpr float MAX_SKY_ROTATION_DEG         = 360.0f;
+
+    //! 窓を初めて出す位置（画面の左上からのピクセル）。左上の「Debug Information」の窓と重ならない、画面の右上にする
+    constexpr float DEBUG_WINDOW_X_PX = 900.0f;
+    constexpr float DEBUG_WINDOW_Y_PX = 20.0f;
+
+    //!@}
+
+    //! 起動したときのつまみの値
+    //! ブルームは手本（MissionScene.cpp の --bloom の既定値）と同じ 0.32
+    //! 天の川は、地図そのまま（1.0）では夜空が暗くて帯が見えないため、濃くした
+    //! 空の回転は、タイトルとスタート地点のカメラから、天の川が空を斜めに渡って見える角度にした
+    constexpr float DEFAULT_EXPOSURE_COMPENSATION_EV = 0.0f;
+    constexpr float DEFAULT_BLOOM_STRENGTH           = 0.32f;
+    constexpr float DEFAULT_MILKY_WAY_STRENGTH       = 3.0f;
+    constexpr float DEFAULT_SKY_ROTATION_DEG         = 225.0f;
+
     //! 1フレームの時間の上限（秒）。止まっていたフレームの次に、露出が一気に変わらないようにする
     constexpr float MAX_DELTA_TIME_SEC = 0.1f;
 
@@ -64,6 +115,16 @@ namespace
         std::uint32_t m_groupCount   = 0;
         std::uint32_t m_isFirstFrame = 0;
         float         m_padding      = 0.0f;
+    };
+
+    //! postCompositePS.hlsl の CompositeConstants と同じ並び
+    struct CompositeConstants
+    {
+        std::array<std::array<float, 4>, 3> m_worldToGalacticRows = {};
+        float m_exposureCompensationEv = 0.0f;
+        float m_bloomStrength          = 0.0f;
+        float m_milkyWayStrength       = 0.0f;
+        float m_padding                = 0.0f;
     };
 
     //! postBlurCS.hlsl の BlurConstants と同じ並び
@@ -160,12 +221,13 @@ namespace
     }
 
     //----------------------------------------------------------------------------
-    //! 16 バイトの定数バッファーを作る。値は UpdateSubresource で毎回書き込む
+    //! 定数バッファーを作る。値は UpdateSubresource で毎回書き込む
+    //! @param  [in] byteWidth 16 の倍数の大きさ
     //----------------------------------------------------------------------------
-    bool CreateConstantBuffer16(ID3D11Buffer** buffer)
+    bool CreateConstantBuffer(UINT byteWidth, ID3D11Buffer** buffer)
     {
         D3D11_BUFFER_DESC desc = {};
-        desc.ByteWidth         = 16;
+        desc.ByteWidth         = byteWidth;
         desc.Usage             = D3D11_USAGE_DEFAULT;
         desc.BindFlags         = D3D11_BIND_CONSTANT_BUFFER;
         return SUCCEEDED(Renderer::GetDevice()->CreateBuffer(&desc, nullptr, buffer));
@@ -184,6 +246,79 @@ namespace
         return SUCCEEDED(Renderer::GetDevice()->CreateComputeShader(code->GetBufferPointer(), code->GetBufferSize(), nullptr, shader));
     }
 
+    using Matrix3 = std::array<std::array<float, 3>, 3>;
+
+    //----------------------------------------------------------------------------
+    //! 単位ベクトルの軸のまわりに回す行列（ロドリゲスの回転公式）。授業の celestial.cpp の MakeRotationAboutAxis と同じ式
+    //----------------------------------------------------------------------------
+    Matrix3 MakeRotationAboutAxis(const std::array<float, 3>& axis, float angleRad)
+    {
+        const float sine           = std::sin(angleRad);
+        const float cosine         = std::cos(angleRad);
+        const float oneMinusCosine = 1.0f - cosine;
+        const float x = axis[0];
+        const float y = axis[1];
+        const float z = axis[2];
+        return
+        { {
+            { oneMinusCosine * x * x + cosine,     oneMinusCosine * x * y - sine * z, oneMinusCosine * x * z + sine * y },
+            { oneMinusCosine * x * y + sine * z, oneMinusCosine * y * y + cosine,     oneMinusCosine * y * z - sine * x },
+            { oneMinusCosine * x * z - sine * y, oneMinusCosine * y * z + sine * x, oneMinusCosine * z * z + cosine     },
+        } };
+    }
+
+    //----------------------------------------------------------------------------
+    //! 行列の積（left x right）
+    //----------------------------------------------------------------------------
+    Matrix3 Multiply(const Matrix3& left, const Matrix3& right)
+    {
+        Matrix3 result = {};
+        for (int row = 0; row < 3; ++row)
+        {
+            for (int column = 0; column < 3; ++column)
+            {
+                for (int k = 0; k < 3; ++k)
+                {
+                    result[row][column] += left[row][k] * right[k][column];
+                }
+            }
+        }
+        return result;
+    }
+
+    //----------------------------------------------------------------------------
+    //! 転置。回転の行列では、逆の回転になる
+    //----------------------------------------------------------------------------
+    Matrix3 Transpose(const Matrix3& matrix)
+    {
+        Matrix3 result = {};
+        for (int row = 0; row < 3; ++row)
+        {
+            for (int column = 0; column < 3; ++column)
+            {
+                result[row][column] = matrix[column][row];
+            }
+        }
+        return result;
+    }
+
+    //----------------------------------------------------------------------------
+    //! ワールドの向きを銀河座標へ回す行列
+    //! @detail 授業の SkyRotation::skyMatrix と同じく、星の表を北緯 35 度の空へ傾けてから、天の極のまわりに回します。
+    //!         その逆（転置）でワールドを星の表の向きへ戻し、星の表の向きから銀河座標へ回します。
+    //----------------------------------------------------------------------------
+    Matrix3 MakeWorldToGalacticMatrix(float skyRotationDeg)
+    {
+        constexpr float PI             = 3.14159265f;
+        constexpr float DEG_TO_RAD     = PI / 180.0f;
+        constexpr float HALF_PI        = PI * 0.5f;
+        const Matrix3 tiltToLatitude   = MakeRotationAboutAxis({ 1.0f, 0.0f, 0.0f }, OBSERVER_LATITUDE_RAD - HALF_PI);
+        const std::array<float, 3> awayFromPole = { 0.0f, -std::sin(OBSERVER_LATITUDE_RAD), std::cos(OBSERVER_LATITUDE_RAD) };
+        const Matrix3 dailyRotation    = MakeRotationAboutAxis(awayFromPole, skyRotationDeg * DEG_TO_RAD);
+        const Matrix3 catalogueToWorld = Multiply(dailyRotation, tiltToLatitude);
+        return Multiply(CATALOGUE_TO_GALACTIC, Transpose(catalogueToWorld));
+    }
+
     //----------------------------------------------------------------------------
     //! 割り算の切り上げ。例：(320, 64) → 5
     //----------------------------------------------------------------------------
@@ -193,6 +328,14 @@ namespace
     }
 
 }    // namespace
+
+PostProcess::Settings PostProcess::m_settings =
+{
+    .m_exposureCompensationEv = DEFAULT_EXPOSURE_COMPENSATION_EV,
+    .m_bloomStrength          = DEFAULT_BLOOM_STRENGTH,
+    .m_milkyWayStrength       = DEFAULT_MILKY_WAY_STRENGTH,
+    .m_skyRotationDeg         = DEFAULT_SKY_ROTATION_DEG,
+};
 
 bool          PostProcess::m_hasInitFailed        = false;
 bool          PostProcess::m_isReady              = false;
@@ -227,8 +370,12 @@ PostProcess::ComputeShaderPtr                               PostProcess::m_blurS
 Microsoft::WRL::ComPtr<ID3D11VertexShader>                  PostProcess::m_compositeVertexShader;
 Microsoft::WRL::ComPtr<ID3D11PixelShader>                   PostProcess::m_compositePixelShader;
 PostProcess::BufferPtr                                      PostProcess::m_exposureConstantBuffer;
+PostProcess::TexturePtr                                     PostProcess::m_milkyWayTexture;
+PostProcess::ResourceViewPtr                                PostProcess::m_milkyWayResourceView;
 PostProcess::BufferPtr                                      PostProcess::m_blurConstantBuffer;
+PostProcess::BufferPtr                                      PostProcess::m_compositeConstantBuffer;
 Microsoft::WRL::ComPtr<ID3D11SamplerState>                  PostProcess::m_linearClampSampler;
+Microsoft::WRL::ComPtr<ID3D11SamplerState>                  PostProcess::m_linearWrapSampler;
 
 void PostProcess::BeginScene()
 {
@@ -361,9 +508,62 @@ bool PostProcess::Init()
     samplerDesc.AddressW       = D3D11_TEXTURE_ADDRESS_CLAMP;
     samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
     samplerDesc.MaxLOD         = D3D11_FLOAT32_MAX;
-    return CreateConstantBuffer16(m_exposureConstantBuffer.GetAddressOf())
-        && CreateConstantBuffer16(m_blurConstantBuffer.GetAddressOf())
-        && SUCCEEDED(device->CreateSamplerState(&samplerDesc, m_linearClampSampler.GetAddressOf()));
+    if (!CreateConstantBuffer(sizeof(ExposureConstants), m_exposureConstantBuffer.GetAddressOf())
+        || !CreateConstantBuffer(sizeof(BlurConstants), m_blurConstantBuffer.GetAddressOf())
+        || !CreateConstantBuffer(sizeof(CompositeConstants), m_compositeConstantBuffer.GetAddressOf())
+        || FAILED(device->CreateSamplerState(&samplerDesc, m_linearClampSampler.GetAddressOf())))
+    {
+        return false;
+    }
+    samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+    if (FAILED(device->CreateSamplerState(&samplerDesc, m_linearWrapSampler.GetAddressOf())))
+    {
+        return false;
+    }
+
+    return BakeMilkyWay();
+}
+
+bool PostProcess::BakeMilkyWay()
+{
+    ID3D11Device* device = Renderer::GetDevice();
+    Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> milkyWayAccessView;
+    ComputeShaderPtr                                  milkyWayShader;
+    if (!CreateTexture(MILKY_WAY_WIDTH_TEXELS, MILKY_WAY_HEIGHT_TEXELS, SCENE_FORMAT, D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE, m_milkyWayTexture.GetAddressOf())
+        || FAILED(device->CreateUnorderedAccessView(m_milkyWayTexture.Get(), nullptr, milkyWayAccessView.GetAddressOf()))
+        || FAILED(device->CreateShaderResourceView(m_milkyWayTexture.Get(), nullptr, m_milkyWayResourceView.GetAddressOf()))
+        || !CreateComputeShader(L"postMilkyWayCS.hlsl", milkyWayShader.GetAddressOf()))
+    {
+        return false;
+    }
+
+    // 天の川の形は変わらないため、起動時に1回だけ計算して、シェーダーと書き込み口は捨てる
+    ID3D11DeviceContext* context = Renderer::GetDeviceContext();
+    ID3D11UnorderedAccessView* const noAccessView = nullptr;
+    context->CSSetShader(milkyWayShader.Get(), nullptr, 0);
+    context->CSSetUnorderedAccessViews(0, 1, milkyWayAccessView.GetAddressOf(), nullptr);
+    context->Dispatch(DivideRoundUp(MILKY_WAY_WIDTH_TEXELS, MILKY_WAY_GROUP_SIZE), DivideRoundUp(MILKY_WAY_HEIGHT_TEXELS, MILKY_WAY_GROUP_SIZE), 1);
+    context->CSSetUnorderedAccessViews(0, 1, &noAccessView, nullptr);
+    return true;
+}
+
+void PostProcess::DrawDebugUI()
+{
+    // 2回目からは、遊ぶ人が動かした位置（imgui.ini に残る）を使う
+    ImGui::SetNextWindowPos(ImVec2(DEBUG_WINDOW_X_PX, DEBUG_WINDOW_Y_PX), ImGuiCond_FirstUseEver);
+    ImGui::Begin("画面の仕上げ");
+    ImGui::SliderFloat("明るさの補正（EV）", &m_settings.m_exposureCompensationEv, MIN_EXPOSURE_COMPENSATION_EV, MAX_EXPOSURE_COMPENSATION_EV, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("ブルームの強さ", &m_settings.m_bloomStrength, 0.0f, MAX_BLOOM_STRENGTH, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("天の川の濃さ", &m_settings.m_milkyWayStrength, 0.0f, MAX_MILKY_WAY_STRENGTH, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("空の回転（度）", &m_settings.m_skyRotationDeg, 0.0f, MAX_SKY_ROTATION_DEG, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+    if (ImGui::Button("初めの値に戻す"))
+    {
+        m_settings.m_exposureCompensationEv = DEFAULT_EXPOSURE_COMPENSATION_EV;
+        m_settings.m_bloomStrength          = DEFAULT_BLOOM_STRENGTH;
+        m_settings.m_milkyWayStrength       = DEFAULT_MILKY_WAY_STRENGTH;
+        m_settings.m_skyRotationDeg         = DEFAULT_SKY_ROTATION_DEG;
+    }
+    ImGui::End();
 }
 
 void PostProcess::UpdateExposure(float deltaTimeSec)
@@ -461,19 +661,38 @@ void PostProcess::DrawToBackBuffer()
     context->GSSetShader(nullptr, nullptr, 0);
     context->PSSetShader(m_compositePixelShader.Get(), nullptr, 0);
 
-    ID3D11ShaderResourceView* const inputs[4] =
+    const Matrix3 worldToGalactic = MakeWorldToGalacticMatrix(m_settings.m_skyRotationDeg);
+    CompositeConstants constants =
+    {
+        .m_exposureCompensationEv = m_settings.m_exposureCompensationEv,
+        .m_bloomStrength          = m_settings.m_bloomStrength,
+        .m_milkyWayStrength       = m_settings.m_milkyWayStrength,
+    };
+    for (int row = 0; row < 3; ++row)
+    {
+        constants.m_worldToGalacticRows[row] = { worldToGalactic[row][0], worldToGalactic[row][1], worldToGalactic[row][2], 0.0f };
+    }
+    context->UpdateSubresource(m_compositeConstantBuffer.Get(), 0, nullptr, &constants, 0, 0);
+
+    // b10 は 3D の描画で使っていない番号のため、ほかの定数バッファーを上書きしない
+    constexpr UINT COMPOSITE_CONSTANT_SLOT = 10;
+    context->PSSetConstantBuffers(COMPOSITE_CONSTANT_SLOT, 1, m_compositeConstantBuffer.GetAddressOf());
+
+    ID3D11ShaderResourceView* const inputs[5] =
     {
         m_sceneResourceView.Get(),
         m_depthResourceView.Get(),
         m_bloomResourceViews[0].Get(),
         m_exposureResourceView.Get(),
+        m_milkyWayResourceView.Get(),
     };
-    context->PSSetShaderResources(0, 4, inputs);
+    context->PSSetShaderResources(0, 5, inputs);
     context->PSSetSamplers(1, 1, m_linearClampSampler.GetAddressOf());
+    context->PSSetSamplers(2, 1, m_linearWrapSampler.GetAddressOf());
     context->Draw(3, 0);
 
     // 次のフレームで下書きの画面と奥行きを描画先にするため、読む側から外す
-    ID3D11ShaderResourceView* const noResourceViews[4] = { nullptr, nullptr, nullptr, nullptr };
-    context->PSSetShaderResources(0, 4, noResourceViews);
+    ID3D11ShaderResourceView* const noResourceViews[5] = { nullptr, nullptr, nullptr, nullptr, nullptr };
+    context->PSSetShaderResources(0, 5, noResourceViews);
     context->OMSetBlendState(previousBlendState.Get(), previousBlendFactor.data(), previousSampleMask);
 }

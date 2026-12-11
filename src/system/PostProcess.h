@@ -28,7 +28,20 @@ public:
     //! @param [in] deltaTimeMicrosec 前のフレームからの時間。露出を少しずつ変える速さに使う
     static void EndScene(std::uint64_t deltaTimeMicrosec);
 
+    //  F1 の窓に「画面の仕上げ」の窓を出し、明るさ・ブルーム・天の川のつまみを並べる
+    //  SceneBase::DrawDebugUI から、ImGui のフレームの中で呼ぶ
+    static void DrawDebugUI();
+
 private:
+    //! F1 の窓のつまみで変える値。初めの値は PostProcess.cpp の DEFAULT_SETTINGS
+    struct Settings
+    {
+        float m_exposureCompensationEv = 0.0f;    //!< 自動露出の上に掛ける明るさの補正。1.0 増えるごとに 2 倍
+        float m_bloomStrength          = 0.0f;    //!< ブルームを足す強さ
+        float m_milkyWayStrength       = 0.0f;    //!< 天の川の帯の濃さ。0 で帯なし、1 で授業の地図そのまま
+        float m_skyRotationDeg         = 0.0f;    //!< 天の極のまわりの空の回し具合。授業のプロジェクトの右ドラッグと同じ回し方
+    };
+
     //  画面の大きさの下書き・奥行き・ブルームの画像と、シェーダーを作る
     //! @return 全部作れたときは true
     static bool Init();
@@ -39,6 +52,10 @@ private:
     //  明るい所を取り出してぼかし、m_bloomTextures[0] に置く
     static void BuildBloom();
 
+    //  天の川の全天の地図を焼き付ける。Init から1回だけ呼ぶ
+    //! @return 焼き付けられたときは true
+    static bool BakeMilkyWay();
+
     //  下書き・ブルーム・露出をまとめて、画面に描く
     static void DrawToBackBuffer();
 
@@ -47,6 +64,8 @@ private:
     using BufferPtr        = Microsoft::WRL::ComPtr<ID3D11Buffer>;
     using ResourceViewPtr  = Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>;
     using AccessViewPtr    = Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView>;
+
+    static Settings m_settings;
 
     //! Init が1度でも失敗したら true。毎フレーム作り直そうとして、同じエラーを出し続けないため
     static bool m_hasInitFailed;
@@ -101,7 +120,13 @@ private:
     static Microsoft::WRL::ComPtr<ID3D11VertexShader> m_compositeVertexShader;
     static Microsoft::WRL::ComPtr<ID3D11PixelShader>  m_compositePixelShader;
 
+    //! 天の川の全天の地図。起動時に1回だけ焼き付ける
+    static TexturePtr      m_milkyWayTexture;
+    static ResourceViewPtr m_milkyWayResourceView;
+
     static BufferPtr m_exposureConstantBuffer;
     static BufferPtr m_blurConstantBuffer;
+    static BufferPtr m_compositeConstantBuffer;
     static Microsoft::WRL::ComPtr<ID3D11SamplerState> m_linearClampSampler;
+    static Microsoft::WRL::ComPtr<ID3D11SamplerState> m_linearWrapSampler;
 };
