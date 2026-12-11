@@ -8,12 +8,16 @@
 
 #include "../../system/imgui/imgui.h"
 #include "../../system/Inputmanager.h"
+#include "../../system/scenemanager.h"
 
 namespace
 {
     //! 見つかってから失敗にするまでの秒数。敵の頭の上の印を見て、見つかったとわかるための間
     //! 1.2秒は仮の値。遊んで確かめながら決め直す
     constexpr float SPOTTED_PAUSE_SEC = 1.2f;
+
+    //! REGISTER_CLASS(GameScene) で登録された、ゲーム本編のシーンの名前
+    constexpr const char* GAME_SCENE_NAME = "GameScene";
 }    // namespace
 
 //----------------------------------------------------------------------------
@@ -32,7 +36,7 @@ void GameFlow::Init()
 }
 
 //----------------------------------------------------------------------------
-//! Enter でプレイを始め、見つかった直後の間が過ぎたら失敗にする
+//! Enter でプレイを始め、見つかってから間を置いて失敗にし、失敗のあとの Enter でタイトルへ戻す
 //----------------------------------------------------------------------------
 void GameFlow::Update(std::uint64_t deltaTimeMicrosec)
 {
@@ -60,7 +64,12 @@ void GameFlow::Update(std::uint64_t deltaTimeMicrosec)
         break;
     }
     case State::Failed:
-        // TODO: R でリトライ、Enter でタイトルへ戻す
+        // TODO: R でリトライする
+        // 同じシーンを作り直すと、プレイヤーと敵が最初の位置に戻り、タイトル中から始まる
+        if (CInputManager::GetInstance().IsKeyTriggered(DIK_RETURN))
+        {
+            SceneManager::RequestSceneChange(GAME_SCENE_NAME);
+        }
         break;
     }
 }

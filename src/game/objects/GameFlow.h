@@ -33,7 +33,7 @@ public:
     //  最初の状態はメンバー変数の初期値で持つため、何もしない
     virtual void Init() override;
 
-    //  Enter でプレイを始め、見つかった直後の間が過ぎたら失敗にする
+    //  Enter でプレイを始め、見つかってから間を置いて失敗にし、失敗のあとの Enter でタイトルへ戻す
     //! @param [in] deltaTimeMicrosec 前のフレームからの経過時間（マイクロ秒）。見つかってからの秒数を数えるために使う
     virtual void Update(std::uint64_t deltaTimeMicrosec) override;
 
