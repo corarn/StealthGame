@@ -11,6 +11,7 @@
 #include "../input/LookController.h"
 #include "../lighting/DirectionalLight.h"
 #include "../objects/Enemy.h"
+#include "../objects/GameFlow.h"
 #include "../objects/PatrolRouteLibrary.h"
 #include "../objects/Player.h"
 #include "../objects/Stage.h"
@@ -57,6 +58,10 @@ namespace
 //----------------------------------------------------------------------------
 void GameScene::Init()
 {
+    // Enter を押したフレームのうちに、プレイヤーと敵の Update でプレイ中と読めるようにする
+    // SceneBase::Update ではレイヤー 0 から順に Update が呼ばれるため、レイヤー 0 に入れる
+    AddGameObject<GameFlow>(/* layer = */ 0);
+
     // SceneBase::Draw では、レイヤー 0 から順に Draw が呼ばれる
     // 視点と光は、何かを描く前に GPU へ送る必要があるため、見える物はレイヤー 1 以降に入れる
     LookController* lookController = AddGameObject<LookController>(/* layer = */ 0);
