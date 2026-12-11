@@ -35,6 +35,7 @@ public:
 
         bool  useAlbedoTexture = true;   ///< .gmdl のディフューズテクスチャを掛けるか
         bool  useMaterialColor = true;   ///< .gmdl の Material.Diffuse / 頂点カラーを掛けるか
+        bool  useEmissiveTexture = false; ///< 自己発光色に [t1] のテクスチャを掛けるか（看板の文字・機械の画面）
     };
 
     CPbrMaterial() = default;

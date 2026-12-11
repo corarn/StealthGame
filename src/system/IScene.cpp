@@ -6,6 +6,7 @@
 
 #include "../gameobject/gameobject.h"    // GameObject の関数を呼ぶために必要。gameobject.h が IScene.h を読んでいるため、IScene.h ではなくここで読む
 #include "imgui/imgui.h"                 // ImGui::Begin・ImGui::End
+#include "PostProcess.h"
 
 namespace
 {
@@ -67,6 +68,9 @@ void SceneBase::Update(std::uint64_t deltaTimeMicrosec)
 //----------------------------------------------------------------------------
 void SceneBase::Draw(std::uint64_t deltaTimeMicrosec)
 {
+    // 3D は下書きの画面に描き、最後に自動露出・ブルーム・星空・トーンマップを掛けて画面へ出す
+    // シーンごとの文字は、このあと画面へ直接描くため、後処理を通らない
+    PostProcess::BeginScene();
     for (ObjectList& objectList : m_gameobjects)
     {
         for (std::unique_ptr<GameObject>& object : objectList)
@@ -74,6 +78,7 @@ void SceneBase::Draw(std::uint64_t deltaTimeMicrosec)
             object->Draw(deltaTimeMicrosec);
         }
     }
+    PostProcess::EndScene(deltaTimeMicrosec);
 }
 
 //----------------------------------------------------------------------------

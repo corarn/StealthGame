@@ -174,6 +174,9 @@ cbuffer PbrMaterialConstants : register(b8)
 
     //! 0 の場合は F0 を金属度から計算し、0 以外の場合は m_pbrF0 を F0 として使う
     int m_pbrF0Mode;
+
+    //! 0 以外の場合は自己発光色に [t1] のテクスチャを掛ける
+    int m_isEmissiveTextureUsed;
 }
 
 //! [b9]: CEnvironmentCube.cpp の CBEnv の値が書き込まれる定数バッファー
@@ -194,6 +197,9 @@ cbuffer EnvironmentConstants : register(b9)
 //! [t0]: 基本色のテクスチャ。UNORM 形式で作られるため、Sample で読み出した値は sRGB の値のまま
 //!       anisotropicWrapSampler の異方性フィルタで補間し、ミップレベルはテクスチャ座標の画面上の変化量から選ばれる
 Texture2D<float4> albedoTexture : register(t0);
+
+//! [t1]: 自己発光のテクスチャ。看板の文字や機械の画面の形が入っている。UNORM 形式のため、読み出した値は sRGB の値のまま
+Texture2D<float4> emissiveTexture : register(t1);
 
 //!@}
 //============================================================================
@@ -232,8 +238,9 @@ static const float MOON_INTENSITY_SCALE = 2.0f;
 //! 箱の面の上にある表面（壁、コンテナの側面）を、箱の外から調べるための値
 static const float LIGHT_SHADOW_NORMAL_OFFSET = 0.05f;
 
-//! 霧の色（表示値）。renderer.cpp の Renderer::Begin で画面を塗りつぶす色と同じ値にする
-static const float3 FOG_COLOR = float3(0.10f, 0.18f, 0.55f);
+//! 霧の色（リニアの輝度）。PostProcess.cpp の SKY_RADIANCE（下書きの画面を塗りつぶす夜空の色）と同じ値にする
+//! 星が見える暗い夜空にするため、前の表示値 (0.10, 0.18, 0.55) より暗い青にした
+static const float3 FOG_COLOR = float3(0.0040f, 0.0070f, 0.0200f);
 
 //! 霧が掛かり始める、カメラからの距離（メートル）。広場の向かいの建物（約 30m 先）までは、灯りの色を霧で薄めない
 static const float FOG_START_DISTANCE = 30.0f;
@@ -256,254 +263,412 @@ static const float FOG_MAX_AMOUNT = 0.75f;
 // clang-format off
 
 //! ステージの灯りの数。LevelData/full/stage.json の lights の要素数と同じ
-static const int STAGE_LIGHT_COUNT = 34;
+static const int STAGE_LIGHT_COUNT = 28;
 
 //! 灯りの光をさえぎる箱の数。2 つの灯りについて同じ箱を調べる場合は、表に 2 回入っている。箱が 1 つもない場合は 1
-static const int OCCLUDER_BOX_COUNT = 83;
+static const int OCCLUDER_BOX_COUNT = 168;
 
 //! 灯り 1 つについて調べる箱の数の上限。箱を調べるループの回数は、どの灯りでもこの値になる
 static const int MAX_OCCLUDER_BOXES_PER_LIGHT = 6;
 
 //! ステージの灯りの表。並びは StageLight のメンバーの順
 static const StageLight STAGE_LIGHTS[STAGE_LIGHT_COUNT] = {
-    // WorkLamp_01
-    { float3(-39.05f, 2.72f, -25.62f), 9.0f, float3(20.0f, 10.0f, 3.2f), 0.7071f, float3(0.0f, -1.0f, 0.0f), 0.1736f, 0, 4 },
-    // Hangar_DoorS
-    { float3(2.0f, 5.98f, -8.02f), 14.0f, float3(90.0f, 55.8f, 27.0f), 0.766f, float3(0.0f, -0.9438f, -0.3304f), 0.342f, 4, 6 },
-    // Hangar_Inside
-    { float3(2.0f, 6.2f, 2.0f), 18.0f, float3(110.0f, 68.2f, 33.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 10, 6 },
-    // Hangar_SideDoorE
-    { float3(16.25f, 2.57f, 8.0f), 7.0f, float3(12.0f, 7.44f, 3.6f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 16, 4 },
-    // Control_Door
-    { float3(6.0f, 3.61f, 17.98f), 8.0f, float3(22.0f, 13.64f, 6.6f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 20, 6 },
-    // Control_Inside
-    { float3(6.0f, 3.6f, 26.0f), 10.0f, float3(27.0f, 30.6f, 36.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 26, 6 },
-    // Maint_Door
-    { float3(-25.35f, 2.35f, 18.98f), 7.0f, float3(10.0f, 6.2f, 3.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 32, 2 },
-    // Maint_Office
-    { float3(-23.6f, 2.54f, 21.4f), 4.5f, float3(8.0f, 6.4f, 4.4f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 34, 0 },
-    // Power_Door
-    { float3(27.55f, 3.03f, -14.0f), 9.0f, float3(20.0f, 12.4f, 6.0f), 0.766f, float3(-0.2873f, -0.9578f, 0.0f), 0.2588f, 34, 4 },
-    // Walkway_Lamp
-    { float3(34.575f, 5.58f, 0.0f), 8.0f, float3(6.0f, 3.72f, 1.8f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 38, 1 },
-    // TowerW_Flood
-    { float3(-41.9144f, 7.9959f, 30.4645f), 28.0f, float3(231.4f, 244.4f, 260.0f), 0.9659f, float3(0.4504f, -0.6006f, -0.6606f), 0.866f, 39, 6 },
-    // TowerW_Cabin
-    { float3(-42.0f, 8.22f, 31.9f), 5.0f, float3(6.0f, 4.8f, 3.3f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 45, 0 },
-    // TowerE_Flood
-    { float3(41.9144f, 7.9959f, 30.4645f), 28.0f, float3(231.4f, 244.4f, 260.0f), 0.9659f, float3(-0.4504f, -0.6006f, -0.6606f), 0.866f, 45, 0 },
-    // TowerE_Cabin
-    { float3(42.0f, 8.22f, 31.9f), 5.0f, float3(6.0f, 4.8f, 3.3f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 45, 0 },
-    // FenceLamp_01
-    { float3(-26.7f, 3.094f, 33.35f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 45, 1 },
-    // FenceLamp_02
-    { float3(-8.9f, 3.094f, 33.35f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 46, 2 },
-    // FenceLamp_03
-    { float3(8.9f, 3.094f, 33.35f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 48, 4 },
-    // FenceLamp_04
-    { float3(26.7f, 3.094f, 33.35f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 52, 0 },
-    // FenceLamp_05
-    { float3(-20.007f, 3.094f, -33.35f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 52, 0 },
-    // FenceLamp_06
-    { float3(-2.414f, 3.094f, -33.35f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 52, 0 },
-    // FenceLamp_07
-    { float3(15.179f, 3.094f, -33.35f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 52, 1 },
-    // FenceLamp_08
-    { float3(32.771f, 3.094f, -33.35f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 53, 0 },
-    // FenceLamp_09
-    { float3(-43.35f, 3.094f, -16.5f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 53, 4 },
-    // FenceLamp_10
-    { float3(-43.35f, 3.094f, 1.5f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 57, 4 },
-    // FenceLamp_11
-    { float3(43.35f, 3.094f, -16.5f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 61, 1 },
-    // FenceLamp_12
-    { float3(43.35f, 3.094f, 1.5f), 9.0f, float3(13.0f, 8.06f, 3.9f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 62, 0 },
-    // Gate_Lamp
-    { float3(-37.8f, 3.15f, -34.32f), 9.0f, float3(18.0f, 11.16f, 5.4f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 62, 5 },
-    // GuardHut_Inside
-    { float3(-34.0f, 2.25f, -33.42f), 3.0f, float3(5.0f, 4.0f, 2.75f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 67, 0 },
-    // Yard_Lamp1
-    { float3(-31.29f, 5.1f, -3.81f), 14.0f, float3(60.0f, 37.2f, 18.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 67, 6 },
-    // Yard_Lamp2
-    { float3(-37.98f, 5.1f, 1.86f), 14.0f, float3(60.0f, 37.2f, 18.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 73, 6 },
-    // Plaza_Lamp1
-    { float3(-12.6f, 5.1f, -27.8f), 14.0f, float3(60.0f, 37.2f, 18.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 79, 1 },
-    // Plaza_Lamp2
-    { float3(17.4f, 5.1f, -27.8f), 14.0f, float3(60.0f, 37.2f, 18.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 80, 3 },
-    // Helipad_LightW
-    { float3(24.5f, 0.6f, 22.0f), 9.0f, float3(4.0f, 4.4f, 5.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 83, 0 },
-    // Helipad_LightE
-    { float3(39.5f, 0.6f, 22.0f), 9.0f, float3(4.0f, 4.4f, 5.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 83, 0 },
+    // ExitSign_01
+    { float3(-43.6f, 2.35f, 31.0f), 4.5f, float3(0.6f, 3.0f, 1.35f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 0, 6 },
+    // Flood_01
+    { float3(10.0f, 6.585f, -0.546f), 28.0f, float3(66.5f, 67.9f, 70.0f), 0.9272f, float3(0.0f, -0.766f, -0.6428f), 0.829f, 6, 6 },
+    // WallLamp_01
+    { float3(35.14f, 4.08f, 7.0f), 9.0f, float3(7.2f, 6.88f, 5.76f), 0.766f, float3(0.4512f, -0.8924f, 0.0f), 0.4226f, 12, 6 },
+    // WallLamp_02
+    { float3(-0.14f, 2.98f, 22.0f), 8.0f, float3(9.0f, 5.58f, 2.25f), 0.766f, float3(-0.4512f, -0.8924f, 0.0f), 0.4226f, 18, 6 },
+    // Fluor_01
+    { float3(10.0f, 5.17f, 3.5f), 8.5f, float3(9.84f, 11.4f, 10.56f), 0.7071f, float3(0.0f, -1.0f, 0.0f), 0.309f, 24, 6 },
+    // Fluor_02
+    { float3(5.0f, 5.17f, 12.0f), 8.5f, float3(9.84f, 11.4f, 10.56f), 0.7071f, float3(0.0f, -1.0f, 0.0f), 0.309f, 30, 6 },
+    // Fluor_03
+    { float3(15.0f, 5.17f, 12.0f), 8.5f, float3(9.84f, 11.4f, 10.56f), 0.7071f, float3(0.0f, -1.0f, 0.0f), 0.309f, 36, 6 },
+    // Fluor_04
+    { float3(11.0f, 5.17f, 21.0f), 8.5f, float3(9.84f, 11.4f, 10.56f), 0.7071f, float3(0.0f, -1.0f, 0.0f), 0.309f, 42, 6 },
+    // Fluor_05
+    { float3(18.5f, 5.17f, 21.0f), 8.5f, float3(9.84f, 11.4f, 10.56f), 0.7071f, float3(0.0f, -1.0f, 0.0f), 0.309f, 48, 6 },
+    // Panel_01
+    { float3(24.0f, 4.52f, 6.0f), 7.0f, float3(7.38f, 8.55f, 7.92f), 0.6428f, float3(0.0f, -1.0f, 0.0f), 0.2588f, 54, 6 },
+    // Panel_02
+    { float3(24.0f, 4.52f, 14.0f), 7.0f, float3(7.38f, 8.55f, 7.92f), 0.6428f, float3(0.0f, -1.0f, 0.0f), 0.2588f, 60, 6 },
+    // Panel_03
+    { float3(24.0f, 4.52f, 22.0f), 7.0f, float3(7.38f, 8.55f, 7.92f), 0.6428f, float3(0.0f, -1.0f, 0.0f), 0.2588f, 66, 6 },
+    // Panel_04
+    { float3(30.5f, 4.52f, 4.0f), 7.0f, float3(8.2f, 9.5f, 8.8f), 0.6428f, float3(0.0f, -1.0f, 0.0f), 0.2588f, 72, 6 },
+    // Panel_05
+    { float3(30.5f, 4.52f, 11.5f), 7.0f, float3(4.92f, 5.7f, 5.28f), 0.6428f, float3(0.0f, -1.0f, 0.0f), 0.2588f, 78, 6 },
+    // Server_01
+    { float3(28.4f, 4.52f, 22.6f), 6.0f, float3(2.0f, 3.0f, 5.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 84, 6 },
+    // Server_02
+    { float3(32.6f, 4.52f, 18.6f), 6.0f, float3(2.0f, 3.0f, 5.0f), -1.0f, float3(0.0f, -1.0f, 0.0f), -2.0f, 90, 6 },
+    // Sodium_01
+    { float3(-24.6f, 5.9f, -19.73f), 15.0f, float3(30.0f, 18.6f, 7.5f), 0.848f, float3(0.0f, -1.0f, 0.0f), 0.5736f, 96, 6 },
+    // Sodium_02
+    { float3(-33.0f, 5.9f, -10.47f), 15.0f, float3(30.0f, 18.6f, 7.5f), 0.848f, float3(0.0f, -1.0f, 0.0f), 0.5736f, 102, 6 },
+    // Sodium_03
+    { float3(-13.5f, 5.9f, -10.47f), 15.0f, float3(30.0f, 18.6f, 7.5f), 0.848f, float3(0.0f, -1.0f, 0.0f), 0.5736f, 108, 6 },
+    // WallLamp_03
+    { float3(34.76f, 2.33f, -29.35f), 8.0f, float3(8.0f, 6.0f, 3.6f), 0.766f, float3(-0.4512f, -0.8924f, 0.0f), 0.4226f, 114, 6 },
+    // Flood_02
+    { float3(1.453f, 8.97f, -32.081f), 28.0f, float3(66.5f, 67.9f, 70.0f), 0.9272f, float3(0.5695f, -0.5f, 0.6524f), 0.829f, 120, 6 },
+    // Flood_03
+    { float3(42.7f, 8.97f, -32.127f), 28.0f, float3(66.5f, 67.9f, 70.0f), 0.9272f, float3(-0.629f, -0.5f, 0.5953f), 0.829f, 126, 6 },
+    // Flood_04
+    { float3(30.634f, 8.958f, -3.575f), 28.0f, float3(66.5f, 67.9f, 70.0f), 0.9272f, float3(-0.4398f, -0.5736f, -0.6911f), 0.829f, 132, 6 },
+    // Sodium_04
+    { float3(8.0f, 5.9f, 28.93f), 15.0f, float3(30.0f, 18.6f, 7.5f), 0.848f, float3(0.0f, -1.0f, 0.0f), 0.5736f, 138, 6 },
+    // Sodium_05
+    { float3(30.0f, 5.9f, 28.93f), 15.0f, float3(30.0f, 18.6f, 7.5f), 0.848f, float3(0.0f, -1.0f, 0.0f), 0.5736f, 144, 6 },
+    // Searchlight_01
+    { float3(-8.822f, 9.847f, 28.59f), 32.0f, float3(81.0f, 85.5f, 90.0f), 0.9945f, float3(-0.4735f, -0.342f, -0.8117f), 0.9848f, 150, 6 },
+    // Sodium_06
+    { float3(-22.5f, 5.9f, 13.97f), 15.0f, float3(30.0f, 18.6f, 7.5f), 0.848f, float3(0.0f, -1.0f, 0.0f), 0.5736f, 156, 6 },
+    // Sodium_07
+    { float3(-10.47f, 5.9f, 22.5f), 15.0f, float3(30.0f, 18.6f, 7.5f), 0.848f, float3(0.0f, -1.0f, 0.0f), 0.5736f, 162, 6 },
 };
 
 //! 灯りの光をさえぎる箱の表。灯りごとに、StageLight の m_occluderBoxStart から m_occluderBoxCount 個が並ぶ
 static const OccluderBox OCCLUDER_BOXES[OCCLUDER_BOX_COUNT] = {
-    // Proto_SnowFence（WorkLamp_01 の光をさえぎる）
-    { float3(-43.1f, 0.0f, -25.43f), float3(-39.0f, 2.95f, -25.0f) },
-    // Proto_Container（WorkLamp_01 の光をさえぎる）
-    { float3(-38.5f, 0.0f, -27.44f), float3(-35.5f, 2.71f, -25.0f) },
-    // GuardHut（WorkLamp_01 の光をさえぎる）
-    { float3(-35.0f, 0.0f, -34.4f), float3(-33.0f, 2.6f, -32.4f) },
-    // Gate_PostE（WorkLamp_01 の光をさえぎる）
-    { float3(-38.0f, 0.0f, -34.7f), float3(-37.6f, 3.0f, -34.4f) },
-    // Hangar_WallS_E（Hangar_DoorS の光をさえぎる）
-    { float3(7.0f, 0.0f, -8.0f), float3(15.3f, 5.5f, -7.1f) },
-    // Hangar_WallS_W（Hangar_DoorS の光をさえぎる）
-    { float3(-11.3f, 0.0f, -8.0f), float3(-3.0f, 5.5f, -7.1f) },
-    // Hangar_WallE（Hangar_DoorS の光をさえぎる）
-    { float3(15.3f, 0.0f, -8.0f), float3(16.0f, 5.0f, 12.0f) },
-    // Hangar_WallW（Hangar_DoorS の光をさえぎる）
-    { float3(-12.0f, 0.0f, -8.0f), float3(-11.3f, 5.0f, 12.0f) },
-    // Plaza_TarpDoorE（Hangar_DoorS の光をさえぎる）
-    { float3(8.5f, 0.0f, -9.95f), float3(11.1f, 2.0f, -8.85f) },
-    // Hangar_CratesSW（Hangar_DoorS の光をさえぎる）
-    { float3(-7.4f, 0.0f, -7.1f), float3(-5.0f, 2.0f, -5.9f) },
-    // Hangar_WallN_E（Hangar_Inside の光をさえぎる）
-    { float3(4.0f, 0.0f, 11.3f), float3(15.3f, 5.0f, 12.0f) },
-    // Hangar_WallN_W（Hangar_Inside の光をさえぎる）
-    { float3(-11.3f, 0.0f, 11.3f), float3(0.0f, 5.0f, 12.0f) },
-    // Hangar_WallE（Hangar_Inside の光をさえぎる）
-    { float3(15.3f, 0.0f, -8.0f), float3(16.0f, 5.0f, 12.0f) },
-    // Hangar_WallW（Hangar_Inside の光をさえぎる）
-    { float3(-12.0f, 0.0f, -8.0f), float3(-11.3f, 5.0f, 12.0f) },
-    // Hangar_WallS_E（Hangar_Inside の光をさえぎる）
-    { float3(7.0f, 0.0f, -8.0f), float3(15.3f, 5.5f, -7.1f) },
-    // Hangar_WallS_W（Hangar_Inside の光をさえぎる）
-    { float3(-11.3f, 0.0f, -8.0f), float3(-3.0f, 5.5f, -7.1f) },
-    // Hangar_WallE（Hangar_SideDoorE の光をさえぎる）
-    { float3(15.3f, 0.0f, -8.0f), float3(16.0f, 5.0f, 12.0f) },
-    // Hangar_WallN_E（Hangar_SideDoorE の光をさえぎる）
-    { float3(4.0f, 0.0f, 11.3f), float3(15.3f, 5.0f, 12.0f) },
-    // Hangar_RackE（Hangar_SideDoorE の光をさえぎる）
-    { float3(14.2f, 0.0f, -1.4f), float3(15.3f, 3.1f, 5.8f) },
-    // Hangar_Compressor（Hangar_SideDoorE の光をさえぎる）
-    { float3(11.2f, 0.0f, 10.3f), float3(13.2f, 1.5f, 11.3f) },
-    // Control_LintelS（Control_Door の光をさえぎる）
-    { float3(4.0f, 3.0f, 18.0f), float3(8.0f, 4.0f, 18.3f) },
-    // Control_WallS_W（Control_Door の光をさえぎる）
-    { float3(-1.7f, 0.0f, 18.0f), float3(4.0f, 4.0f, 18.3f) },
-    // Control_WallS_E（Control_Door の光をさえぎる）
-    { float3(8.0f, 0.0f, 18.0f), float3(13.7f, 4.0f, 18.3f) },
-    // Hangar_WallN_E（Control_Door の光をさえぎる）
-    { float3(4.0f, 0.0f, 11.3f), float3(15.3f, 5.0f, 12.0f) },
-    // Control_WallE（Control_Door の光をさえぎる）
-    { float3(13.7f, 0.0f, 18.0f), float3(14.0f, 4.0f, 30.0f) },
-    // Control_WallW（Control_Door の光をさえぎる）
-    { float3(-2.0f, 0.0f, 18.0f), float3(-1.7f, 4.0f, 30.0f) },
-    // Control_WallN（Control_Inside の光をさえぎる）
-    { float3(-1.7f, 0.0f, 29.7f), float3(13.7f, 4.0f, 30.0f) },
-    // Control_WallE（Control_Inside の光をさえぎる）
-    { float3(13.7f, 0.0f, 18.0f), float3(14.0f, 4.0f, 30.0f) },
-    // Control_WallW（Control_Inside の光をさえぎる）
-    { float3(-2.0f, 0.0f, 18.0f), float3(-1.7f, 4.0f, 30.0f) },
-    // Control_WallS_W（Control_Inside の光をさえぎる）
-    { float3(-1.7f, 0.0f, 18.0f), float3(4.0f, 4.0f, 18.3f) },
-    // Control_WallS_E（Control_Inside の光をさえぎる）
-    { float3(8.0f, 0.0f, 18.0f), float3(13.7f, 4.0f, 18.3f) },
-    // Control_DataCore（Control_Inside の光をさえぎる）
-    { float3(5.25f, 0.0f, 27.3f), float3(6.75f, 1.4f, 28.5f) },
-    // Container_C2bc（Maint_Door の光をさえぎる）
-    { float3(-25.56f, 0.0f, 6.0f), float3(-23.12f, 2.59f, 12.06f) },
-    // Container_C2ac（Maint_Door の光をさえぎる）
-    { float3(-28.0f, 0.0f, 6.0f), float3(-25.56f, 2.59f, 12.06f) },
-    // Power_Building（Power_Door の光をさえぎる）
-    { float3(28.0f, 0.0f, -18.3f), float3(38.3f, 4.4f, -9.7f) },
-    // Power_Transformer1（Power_Door の光をさえぎる）
-    { float3(24.4f, 0.0f, -16.8f), float3(25.9f, 2.2f, -14.4f) },
-    // Power_Transformer2（Power_Door の光をさえぎる）
-    { float3(24.4f, 0.0f, -12.8f), float3(25.9f, 2.2f, -10.4f) },
-    // Power_DistBox（Power_Door の光をさえぎる）
-    { float3(24.4f, 0.0f, -8.6f), float3(25.4f, 1.6f, -7.6f) },
-    // East_Generator（Walkway_Lamp の光をさえぎる）
-    { float3(27.75f, 0.0f, -0.6f), float3(30.25f, 2.05f, 0.6f) },
-    // Maint_Body（TowerW_Flood の光をさえぎる）
-    { float3(-36.0f, 0.0f, 18.9f), float3(-22.0f, 5.0f, 30.0f) },
-    // Container_C1bc（TowerW_Flood の光をさえぎる）
-    { float3(-34.44f, 0.0f, 6.0f), float3(-32.0f, 5.18f, 12.06f) },
-    // Container_C0c（TowerW_Flood の光をさえぎる）
-    { float3(-42.44f, 0.0f, 6.0f), float3(-40.0f, 2.59f, 12.06f) },
-    // Container_C1ac（TowerW_Flood の光をさえぎる）
-    { float3(-36.88f, 0.0f, 6.0f), float3(-34.44f, 2.59f, 12.06f) },
-    // Container_C2ac（TowerW_Flood の光をさえぎる）
-    { float3(-28.0f, 0.0f, 6.0f), float3(-25.56f, 2.59f, 12.06f) },
-    // Container_C2bc（TowerW_Flood の光をさえぎる）
-    { float3(-25.56f, 0.0f, 6.0f), float3(-23.12f, 2.59f, 12.06f) },
-    // Maint_Body（FenceLamp_01 の光をさえぎる）
-    { float3(-36.0f, 0.0f, 18.9f), float3(-22.0f, 5.0f, 30.0f) },
-    // Control_WallN（FenceLamp_02 の光をさえぎる）
-    { float3(-1.7f, 0.0f, 29.7f), float3(13.7f, 4.0f, 30.0f) },
-    // Control_WallW（FenceLamp_02 の光をさえぎる）
-    { float3(-2.0f, 0.0f, 18.0f), float3(-1.7f, 4.0f, 30.0f) },
-    // Control_WallN（FenceLamp_03 の光をさえぎる）
-    { float3(-1.7f, 0.0f, 29.7f), float3(13.7f, 4.0f, 30.0f) },
-    // Control_WallE（FenceLamp_03 の光をさえぎる）
-    { float3(13.7f, 0.0f, 18.0f), float3(14.0f, 4.0f, 30.0f) },
-    // Control_ServerRack（FenceLamp_03 の光をさえぎる）
-    { float3(12.7f, 0.0f, 21.0f), float3(13.7f, 2.0f, 27.0f) },
-    // Control_DataCore（FenceLamp_03 の光をさえぎる）
-    { float3(5.25f, 0.0f, 27.3f), float3(6.75f, 1.4f, 28.5f) },
-    // Road_Crates1（FenceLamp_07 の光をさえぎる）
-    { float3(11.4f, 0.0f, -29.05f), float3(12.6f, 1.7f, -28.05f) },
-    // Container_C0a（FenceLamp_09 の光をさえぎる）
-    { float3(-42.44f, 0.0f, -13.5f), float3(-40.0f, 2.59f, -7.44f) },
-    // Container_C1aa（FenceLamp_09 の光をさえぎる）
-    { float3(-36.88f, 0.0f, -13.5f), float3(-34.44f, 5.18f, -7.44f) },
-    // Proto_SnowFence（FenceLamp_09 の光をさえぎる）
-    { float3(-43.1f, 0.0f, -25.43f), float3(-39.0f, 2.95f, -25.0f) },
-    // Entry_Crates2（FenceLamp_09 の光をさえぎる）
-    { float3(-35.7f, 0.0f, -15.9f), float3(-33.3f, 1.7f, -14.9f) },
-    // Container_C0c（FenceLamp_10 の光をさえぎる）
-    { float3(-42.44f, 0.0f, 6.0f), float3(-40.0f, 2.59f, 12.06f) },
-    // Container_C1ab（FenceLamp_10 の光をさえぎる）
-    { float3(-36.88f, 0.0f, -4.0f), float3(-34.44f, 2.59f, 2.06f) },
-    // Container_C1ac（FenceLamp_10 の光をさえぎる）
-    { float3(-36.88f, 0.0f, 6.0f), float3(-34.44f, 2.59f, 12.06f) },
-    // Container_C1bb（FenceLamp_10 の光をさえぎる）
-    { float3(-34.44f, 0.0f, -4.0f), float3(-32.0f, 2.59f, 2.06f) },
-    // Power_Building（FenceLamp_11 の光をさえぎる）
-    { float3(28.0f, 0.0f, -18.3f), float3(38.3f, 4.4f, -9.7f) },
-    // Gate_PostE（Gate_Lamp の光をさえぎる）
-    { float3(-38.0f, 0.0f, -34.7f), float3(-37.6f, 3.0f, -34.4f) },
-    // GuardHut（Gate_Lamp の光をさえぎる）
-    { float3(-35.0f, 0.0f, -34.4f), float3(-33.0f, 2.6f, -32.4f) },
-    // Proto_Container（Gate_Lamp の光をさえぎる）
-    { float3(-38.5f, 0.0f, -27.44f), float3(-35.5f, 2.71f, -25.0f) },
-    // Proto_SnowFence（Gate_Lamp の光をさえぎる）
-    { float3(-43.1f, 0.0f, -25.43f), float3(-39.0f, 2.95f, -25.0f) },
-    // Gate_PostW（Gate_Lamp の光をさえぎる）
-    { float3(-44.4f, 0.0f, -34.7f), float3(-44.0f, 3.0f, -34.4f) },
-    // Container_C1bb（Yard_Lamp1 の光をさえぎる）
-    { float3(-34.44f, 0.0f, -4.0f), float3(-32.0f, 2.59f, 2.06f) },
-    // Container_C1aa（Yard_Lamp1 の光をさえぎる）
-    { float3(-36.88f, 0.0f, -13.5f), float3(-34.44f, 5.18f, -7.44f) },
-    // Container_C2aa（Yard_Lamp1 の光をさえぎる）
-    { float3(-28.0f, 0.0f, -13.5f), float3(-25.56f, 5.18f, -7.44f) },
-    // Container_C1ab（Yard_Lamp1 の光をさえぎる）
-    { float3(-36.88f, 0.0f, -4.0f), float3(-34.44f, 2.59f, 2.06f) },
-    // Container_C2bb（Yard_Lamp1 の光をさえぎる）
-    { float3(-25.56f, 0.0f, -4.0f), float3(-23.12f, 5.18f, 2.06f) },
-    // Container_C2ab（Yard_Lamp1 の光をさえぎる）
-    { float3(-28.0f, 0.0f, -4.0f), float3(-25.56f, 2.59f, 2.06f) },
-    // Container_C1ab（Yard_Lamp2 の光をさえぎる）
-    { float3(-36.88f, 0.0f, -4.0f), float3(-34.44f, 2.59f, 2.06f) },
-    // Container_C1bc（Yard_Lamp2 の光をさえぎる）
-    { float3(-34.44f, 0.0f, 6.0f), float3(-32.0f, 5.18f, 12.06f) },
-    // Container_C1bb（Yard_Lamp2 の光をさえぎる）
-    { float3(-34.44f, 0.0f, -4.0f), float3(-32.0f, 2.59f, 2.06f) },
-    // Container_C1ac（Yard_Lamp2 の光をさえぎる）
-    { float3(-36.88f, 0.0f, 6.0f), float3(-34.44f, 2.59f, 12.06f) },
-    // Container_C0c（Yard_Lamp2 の光をさえぎる）
-    { float3(-42.44f, 0.0f, 6.0f), float3(-40.0f, 2.59f, 12.06f) },
-    // Container_C1aa（Yard_Lamp2 の光をさえぎる）
-    { float3(-36.88f, 0.0f, -13.5f), float3(-34.44f, 5.18f, -7.44f) },
-    // Plaza_Generator（Plaza_Lamp1 の光をさえぎる）
-    { float3(-8.85f, 0.0f, -15.9f), float3(-6.35f, 2.05f, -14.7f) },
-    // Road_Crates1（Plaza_Lamp2 の光をさえぎる）
-    { float3(11.4f, 0.0f, -29.05f), float3(12.6f, 1.7f, -28.05f) },
-    // Plaza_FuelTank（Plaza_Lamp2 の光をさえぎる）
-    { float3(2.8f, 0.0f, -21.1f), float3(7.2f, 2.1f, -19.3f) },
-    // Power_Transformer1（Plaza_Lamp2 の光をさえぎる）
-    { float3(24.4f, 0.0f, -16.8f), float3(25.9f, 2.2f, -14.4f) },
+    // Wall_PerimPanel_576_24_c0（ExitSign_01 の光をさえぎる）
+    { float3(-44.8f, 0.0f, 29.134f), float3(-44.4f, 4.0f, 34.3f) },
+    // Wall_CulvertExit_01（ExitSign_01 の光をさえぎる）
+    { float3(-44.4f, 0.0f, 29.9f), float3(-43.9f, 1.7f, 32.1f) },
+    // Wall_PerimPanel_594_01_c0（ExitSign_01 の光をさえぎる）
+    { float3(-44.3f, 0.0f, 34.4f), float3(-38.954f, 4.0f, 34.8f) },
+    // Entry_Wicket_container（ExitSign_01 の光をさえぎる）
+    { float3(-48.239f, 0.0f, 22.971f), float3(-45.801f, 2.592f, 29.029f) },
+    // Entry_Wicket_wallN（ExitSign_01 の光をさえぎる）
+    { float3(-44.8f, 0.0f, 26.55f), float3(-44.4f, 4.0f, 28.53f) },
+    // Wall_PerimPanel_576_23_c1（ExitSign_01 の光をさえぎる）
+    { float3(-44.9f, 0.0f, 28.533f), float3(-44.3f, 4.2f, 29.133f) },
+    // Building_Roof_01（Flood_01 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallSouth_01_lintel0（Flood_01 の光をさえぎる）
+    { float3(8.0f, 4.5f, 0.0f), float3(12.0f, 7.5f, 0.3f) },
+    // Building_WallSouth_01_seg3（Flood_01 の光をさえぎる）
+    { float3(12.0f, 0.0f, 0.0f), float3(35.0f, 7.5f, 0.3f) },
+    // Building_WallSouth_01_seg1（Flood_01 の光をさえぎる）
+    { float3(0.0f, 0.0f, 0.0f), float3(8.0f, 7.5f, 0.3f) },
+    // Building_CeilingRooms_01（Flood_01 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_WallWest_01_seg3（Flood_01 の光をさえぎる）
+    { float3(0.0f, 0.0f, 0.3f), float3(0.3f, 7.5f, 19.0f) },
+    // Building_CeilingRooms_01（WallLamp_01 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_WallEast_01_seg1（WallLamp_01 の光をさえぎる）
+    { float3(34.7f, 0.0f, 0.3f), float3(35.0f, 7.5f, 11.0f) },
+    // Building_Roof_01（WallLamp_01 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_PartitionRoom_01_seg0（WallLamp_01 の光をさえぎる）
+    { float3(26.0f, 0.0f, 7.9f), float3(34.7f, 4.6f, 8.1f) },
+    // Building_WallSouth_01_seg3（WallLamp_01 の光をさえぎる）
+    { float3(12.0f, 0.0f, 0.0f), float3(35.0f, 7.5f, 0.3f) },
+    // Building_WallEast_01_seg3（WallLamp_01 の光をさえぎる）
+    { float3(34.7f, 0.0f, 13.0f), float3(35.0f, 7.5f, 25.7f) },
+    // Building_WallWest_01_seg1（WallLamp_02 の光をさえぎる）
+    { float3(0.0f, 0.0f, 21.0f), float3(0.3f, 7.5f, 25.7f) },
+    // Building_Roof_01（WallLamp_02 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallNorth_01_seg0（WallLamp_02 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Building_WallWest_01_seg3（WallLamp_02 の光をさえぎる）
+    { float3(0.0f, 0.0f, 0.3f), float3(0.3f, 7.5f, 19.0f) },
+    // Building_WallWest_01_lintel0（WallLamp_02 の光をさえぎる）
+    { float3(0.0f, 2.6f, 19.0f), float3(0.3f, 7.5f, 21.0f) },
+    // Building_DoorLeaves_02_c0（WallLamp_02 の光をさえぎる）
+    { float3(-0.08f, 0.0f, 21.0f), float3(0.0f, 2.4f, 22.0f) },
+    // Building_Roof_01（Fluor_01 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallSouth_01_seg3（Fluor_01 の光をさえぎる）
+    { float3(12.0f, 0.0f, 0.0f), float3(35.0f, 7.5f, 0.3f) },
+    // Building_WallSouth_01_seg1（Fluor_01 の光をさえぎる）
+    { float3(0.0f, 0.0f, 0.0f), float3(8.0f, 7.5f, 0.3f) },
+    // Building_WallSouth_01_lintel0（Fluor_01 の光をさえぎる）
+    { float3(8.0f, 4.5f, 0.0f), float3(12.0f, 7.5f, 0.3f) },
+    // Shelf_PalletRack_0_05（Fluor_01 の光をさえぎる）
+    { float3(11.4f, 0.0f, 6.0f), float3(12.5f, 4.0f, 8.7f) },
+    // Shelf_PalletRack_2_03（Fluor_01 の光をさえぎる）
+    { float3(7.5f, 0.0f, 6.0f), float3(8.6f, 4.0f, 8.7f) },
+    // Building_Roof_01（Fluor_02 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallWest_01_seg3（Fluor_02 の光をさえぎる）
+    { float3(0.0f, 0.0f, 0.3f), float3(0.3f, 7.5f, 19.0f) },
+    // Shelf_PalletRack_0_03（Fluor_02 の光をさえぎる）
+    { float3(6.4f, 0.0f, 11.4f), float3(7.5f, 4.0f, 14.1f) },
+    // Shelf_PalletRack_2_01（Fluor_02 の光をさえぎる）
+    { float3(2.45f, 0.0f, 11.4f), float3(3.55f, 4.0f, 14.1f) },
+    // Shelf_PalletRack_2_02（Fluor_02 の光をさえぎる）
+    { float3(6.4f, 0.0f, 8.7f), float3(7.5f, 4.0f, 11.4f) },
+    // Shelf_PalletRack_1_01（Fluor_02 の光をさえぎる）
+    { float3(2.45f, 0.0f, 8.7f), float3(3.55f, 4.0f, 11.4f) },
+    // Building_Roof_01（Fluor_03 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_CeilingRooms_01（Fluor_03 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Shelf_PalletRack_0_07（Fluor_03 の光をさえぎる）
+    { float3(12.5f, 0.0f, 11.4f), float3(13.6f, 4.0f, 14.1f) },
+    // Shelf_PalletRack_1_08（Fluor_03 の光をさえぎる）
+    { float3(16.4f, 0.0f, 11.4f), float3(17.5f, 4.0f, 14.1f) },
+    // Shelf_PalletRack_0_08（Fluor_03 の光をさえぎる）
+    { float3(16.4f, 0.0f, 8.7f), float3(17.5f, 4.0f, 11.4f) },
+    // Shelf_PalletRack_2_06（Fluor_03 の光をさえぎる）
+    { float3(12.5f, 0.0f, 8.7f), float3(13.6f, 4.0f, 11.4f) },
+    // Building_Roof_01（Fluor_04 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallNorth_01_seg0（Fluor_04 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Building_WallNorth_01_plinth1（Fluor_04 の光をさえぎる）
+    { float3(0.0f, 0.0f, 26.0f), float3(35.0f, 1.0f, 26.1f) },
+    // Shelf_PalletRack_0_06（Fluor_04 の光をさえぎる）
+    { float3(11.4f, 0.0f, 14.1f), float3(12.5f, 4.0f, 16.8f) },
+    // Shelf_PalletRack_1_07（Fluor_04 の光をさえぎる）
+    { float3(12.5f, 0.0f, 14.1f), float3(13.6f, 4.0f, 16.8f) },
+    // Shelf_PalletRack_2_04（Fluor_04 の光をさえぎる）
+    { float3(7.5f, 0.0f, 14.1f), float3(8.6f, 4.0f, 16.8f) },
+    // Building_Roof_01（Fluor_05 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_CeilingRooms_01（Fluor_05 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_WallNorth_01_seg0（Fluor_05 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Building_Partition22_01_seg3（Fluor_05 の光をさえぎる）
+    { float3(22.0f, 0.0f, 6.5f), float3(22.2f, 6.9f, 19.5f) },
+    // Building_Partition22_01_seg4（Fluor_05 の光をさえぎる）
+    { float3(22.0f, 0.0f, 22.0f), float3(22.2f, 6.9f, 25.7f) },
+    // Building_WallNorth_01_plinth1（Fluor_05 の光をさえぎる）
+    { float3(0.0f, 0.0f, 26.0f), float3(35.0f, 1.0f, 26.1f) },
+    // Building_CeilingRooms_01（Panel_01 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_Roof_01（Panel_01 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_Partition22_01_seg3（Panel_01 の光をさえぎる）
+    { float3(22.0f, 0.0f, 6.5f), float3(22.2f, 6.9f, 19.5f) },
+    // Building_Partition26_01_seg4（Panel_01 の光をさえぎる）
+    { float3(25.8f, 0.0f, 5.0f), float3(26.0f, 4.6f, 11.0f) },
+    // Building_WallSouth_01_seg3（Panel_01 の光をさえぎる）
+    { float3(12.0f, 0.0f, 0.0f), float3(35.0f, 7.5f, 0.3f) },
+    // Building_PartitionRoom_01_seg0（Panel_01 の光をさえぎる）
+    { float3(26.0f, 0.0f, 7.9f), float3(34.7f, 4.6f, 8.1f) },
+    // Building_CeilingRooms_01（Panel_02 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_Roof_01（Panel_02 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_Partition22_01_seg3（Panel_02 の光をさえぎる）
+    { float3(22.0f, 0.0f, 6.5f), float3(22.2f, 6.9f, 19.5f) },
+    // Building_Partition26_01_seg5（Panel_02 の光をさえぎる）
+    { float3(25.8f, 0.0f, 13.0f), float3(26.0f, 4.6f, 19.0f) },
+    // Building_PartitionRoom_02_seg0（Panel_02 の光をさえぎる）
+    { float3(26.0f, 0.0f, 15.9f), float3(34.7f, 4.6f, 16.1f) },
+    // Building_Partition26_01_seg4（Panel_02 の光をさえぎる）
+    { float3(25.8f, 0.0f, 5.0f), float3(26.0f, 4.6f, 11.0f) },
+    // Building_CeilingRooms_01（Panel_03 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_Roof_01（Panel_03 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallNorth_01_seg0（Panel_03 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Building_Partition22_01_seg3（Panel_03 の光をさえぎる）
+    { float3(22.0f, 0.0f, 6.5f), float3(22.2f, 6.9f, 19.5f) },
+    // Building_Partition22_01_seg4（Panel_03 の光をさえぎる）
+    { float3(22.0f, 0.0f, 22.0f), float3(22.2f, 6.9f, 25.7f) },
+    // Building_Partition26_01_seg6（Panel_03 の光をさえぎる）
+    { float3(25.8f, 0.0f, 21.0f), float3(26.0f, 4.6f, 25.7f) },
+    // Building_CeilingRooms_01（Panel_04 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_Roof_01（Panel_04 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallSouth_01_seg3（Panel_04 の光をさえぎる）
+    { float3(12.0f, 0.0f, 0.0f), float3(35.0f, 7.5f, 0.3f) },
+    // Building_WallEast_01_seg1（Panel_04 の光をさえぎる）
+    { float3(34.7f, 0.0f, 0.3f), float3(35.0f, 7.5f, 11.0f) },
+    // Building_PartitionRoom_01_seg0（Panel_04 の光をさえぎる）
+    { float3(26.0f, 0.0f, 7.9f), float3(34.7f, 4.6f, 8.1f) },
+    // Building_Partition26_01_seg4（Panel_04 の光をさえぎる）
+    { float3(25.8f, 0.0f, 5.0f), float3(26.0f, 4.6f, 11.0f) },
+    // Building_CeilingRooms_01（Panel_05 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_Roof_01（Panel_05 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallEast_01_seg3（Panel_05 の光をさえぎる）
+    { float3(34.7f, 0.0f, 13.0f), float3(35.0f, 7.5f, 25.7f) },
+    // Building_WallEast_01_seg1（Panel_05 の光をさえぎる）
+    { float3(34.7f, 0.0f, 0.3f), float3(35.0f, 7.5f, 11.0f) },
+    // Building_PartitionRoom_01_seg0（Panel_05 の光をさえぎる）
+    { float3(26.0f, 0.0f, 7.9f), float3(34.7f, 4.6f, 8.1f) },
+    // Building_PartitionRoom_02_seg0（Panel_05 の光をさえぎる）
+    { float3(26.0f, 0.0f, 15.9f), float3(34.7f, 4.6f, 16.1f) },
+    // Building_CeilingRooms_01（Server_01 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_Roof_01（Server_01 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallNorth_01_seg0（Server_01 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Building_Partition26_01_seg6（Server_01 の光をさえぎる）
+    { float3(25.8f, 0.0f, 21.0f), float3(26.0f, 4.6f, 25.7f) },
+    // Building_Partition26_01_seg5（Server_01 の光をさえぎる）
+    { float3(25.8f, 0.0f, 13.0f), float3(26.0f, 4.6f, 19.0f) },
+    // Building_WallNorth_01_plinth1（Server_01 の光をさえぎる）
+    { float3(0.0f, 0.0f, 26.0f), float3(35.0f, 1.0f, 26.1f) },
+    // Building_CeilingRooms_01（Server_02 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_Roof_01（Server_02 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallEast_01_seg3（Server_02 の光をさえぎる）
+    { float3(34.7f, 0.0f, 13.0f), float3(35.0f, 7.5f, 25.7f) },
+    // Building_PartitionRoom_02_seg0（Server_02 の光をさえぎる）
+    { float3(26.0f, 0.0f, 15.9f), float3(34.7f, 4.6f, 16.1f) },
+    // Building_WallEast_01_plinth4（Server_02 の光をさえぎる）
+    { float3(35.0f, 0.0f, 13.0f), float3(35.1f, 1.0f, 25.7f) },
+    // Server_ServerRack_0_04（Server_02 の光をさえぎる）
+    { float3(32.0f, 0.0f, 19.8f), float3(32.8f, 2.2f, 21.0f) },
+    // Container_Container_Tan_03（Sodium_01 の光をさえぎる）
+    { float3(-24.029f, 2.591f, -18.719f), float3(-17.971f, 5.183f, -16.281f) },
+    // Light_SodiumPole_01（Sodium_01 の光をさえぎる）
+    { float3(-24.88f, 0.0f, -21.48f), float3(-24.32f, 6.0f, -20.92f) },
+    // Container_Container_Blue_04（Sodium_01 の光をさえぎる）
+    { float3(-24.029f, 0.0f, -18.719f), float3(-17.971f, 2.592f, -16.281f) },
+    // Container_Container_Tan_02（Sodium_01 の光をさえぎる）
+    { float3(-34.029f, 0.0f, -20.219f), float3(-27.971f, 2.592f, -17.781f) },
+    // Container_Container_Red_03（Sodium_01 の光をさえぎる）
+    { float3(-34.029f, 0.0f, -17.779f), float3(-27.971f, 2.592f, -15.341f) },
+    // Container_Container_Green_02（Sodium_01 の光をさえぎる）
+    { float3(-20.719f, 0.0f, -29.529f), float3(-18.281f, 2.592f, -23.471f) },
+    // Light_SodiumPole_02（Sodium_02 の光をさえぎる）
+    { float3(-33.28f, 0.0f, -9.28f), float3(-32.72f, 6.0f, -8.72f) },
+    // Container_Container_Blue_05（Sodium_02 の光をさえぎる）
+    { float3(-30.719f, 2.591f, -7.529f), float3(-28.281f, 5.183f, -1.471f) },
+    // Container_Container_Green_04（Sodium_02 の光をさえぎる）
+    { float3(-39.029f, 0.0f, -7.219f), float3(-32.971f, 2.592f, -4.781f) },
+    // Container_Container_Tan_04（Sodium_02 の光をさえぎる）
+    { float3(-30.719f, 0.0f, -7.529f), float3(-28.281f, 2.592f, -1.471f) },
+    // Container_Container_Red_03（Sodium_02 の光をさえぎる）
+    { float3(-34.029f, 0.0f, -17.779f), float3(-27.971f, 2.592f, -15.341f) },
+    // Container_Container_Red_02（Sodium_02 の光をさえぎる）
+    { float3(-40.719f, 2.591f, -20.529f), float3(-38.281f, 5.183f, -14.471f) },
+    // Light_SodiumPole_03（Sodium_03 の光をさえぎる）
+    { float3(-13.78f, 0.0f, -9.28f), float3(-13.22f, 6.0f, -8.72f) },
+    // Container_Container_Red_05（Sodium_03 の光をさえぎる）
+    { float3(-18.529f, 0.0f, -7.719f), float3(-12.471f, 2.592f, -5.281f) },
+    // Container_Container_Red_04（Sodium_03 の光をさえぎる）
+    { float3(-12.219f, 0.0f, -21.029f), float3(-9.781f, 2.592f, -14.971f) },
+    // Container_Container_Green_05（Sodium_03 の光をさえぎる）
+    { float3(-18.529f, 0.0f, -5.279f), float3(-12.471f, 2.592f, -2.841f) },
+    // Container_Container_Tan_03（Sodium_03 の光をさえぎる）
+    { float3(-24.029f, 2.591f, -18.719f), float3(-17.971f, 5.183f, -16.281f) },
+    // Container_Container_Blue_06（Sodium_03 の光をさえぎる）
+    { float3(-10.219f, 0.0f, -4.529f), float3(-7.781f, 2.592f, 1.529f) },
+    // Building_GuardBooth_01（WallLamp_03 の光をさえぎる）
+    { float3(34.9f, 0.0f, -30.4f), float3(38.1f, 2.8f, -27.6f) },
+    // Wall_PerimPanel_485_01_c0（WallLamp_03 の光をさえぎる）
+    { float3(35.2f, 0.0f, -34.8f), float3(39.45f, 4.0f, -34.4f) },
+    // Wall_PerimPanel_485_02_c0（WallLamp_03 の光をさえぎる）
+    { float3(40.05f, 0.0f, -34.8f), float3(44.3f, 4.0f, -34.4f) },
+    // Gate_MainGate_01_c1（WallLamp_03 の光をさえぎる）
+    { float3(34.0f, 0.0f, -35.05f), float3(34.9f, 4.6f, -34.15f) },
+    // Wall_PerimPanel_485_01_c1（WallLamp_03 の光をさえぎる）
+    { float3(34.6f, 0.0f, -34.9f), float3(35.2f, 4.2f, -34.3f) },
+    // Wall_PerimPanel_485_02_c1（WallLamp_03 の光をさえぎる）
+    { float3(39.45f, 0.0f, -34.9f), float3(40.05f, 4.2f, -34.3f) },
+    // Entry_Loading_trailer（Flood_02 の光をさえぎる）
+    { float3(-6.0f, 0.0f, -38.5f), float3(2.0f, 3.9f, -36.0f) },
+    // Wall_PerimPanel_580_09_c0（Flood_02 の光をさえぎる）
+    { float3(2.167f, 0.0f, -34.8f), float3(7.375f, 4.0f, -34.4f) },
+    // Vehicle_BoxTruck_01_body（Flood_02 の光をさえぎる）
+    { float3(4.975f, 0.0f, -28.3f), float3(12.475f, 3.94f, -25.7f) },
+    // Entry_Loading_wallE（Flood_02 の光をさえぎる）
+    { float3(-1.5f, 0.0f, -34.8f), float3(1.564f, 4.0f, -34.4f) },
+    // Wall_PerimPanel_580_07_c0（Flood_02 の光をさえぎる）
+    { float3(-9.45f, 0.0f, -34.8f), float3(-4.242f, 4.0f, -34.4f) },
+    // Wall_PerimPanel_580_10_c0（Flood_02 の光をさえぎる）
+    { float3(7.975f, 0.0f, -34.8f), float3(13.183f, 4.0f, -34.4f) },
+    // Wall_PerimPanel_576_01_c0（Flood_03 の光をさえぎる）
+    { float3(44.4f, 0.0f, -34.3f), float3(44.8f, 4.0f, -29.134f) },
+    // Wall_PerimPanel_485_02_c0（Flood_03 の光をさえぎる）
+    { float3(40.05f, 0.0f, -34.8f), float3(44.3f, 4.0f, -34.4f) },
+    // Wall_PerimPanel_576_02_c0（Flood_03 の光をさえぎる）
+    { float3(44.4f, 0.0f, -28.533f), float3(44.8f, 4.0f, -23.367f) },
+    // Wall_PerimPanel_485_01_c0（Flood_03 の光をさえぎる）
+    { float3(35.2f, 0.0f, -34.8f), float3(39.45f, 4.0f, -34.4f) },
+    // Wall_PerimPanel_576_03_c0（Flood_03 の光をさえぎる）
+    { float3(44.4f, 0.0f, -22.766f), float3(44.8f, 4.0f, -17.6f) },
+    // Building_GuardBooth_01（Flood_03 の光をさえぎる）
+    { float3(34.9f, 0.0f, -30.4f), float3(38.1f, 2.8f, -27.6f) },
+    // Building_Roof_01（Flood_04 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_CeilingRooms_01（Flood_04 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Building_WallSouth_01_seg3（Flood_04 の光をさえぎる）
+    { float3(12.0f, 0.0f, 0.0f), float3(35.0f, 7.5f, 0.3f) },
+    // Building_WallEast_01_seg1（Flood_04 の光をさえぎる）
+    { float3(34.7f, 0.0f, 0.3f), float3(35.0f, 7.5f, 11.0f) },
+    // Building_Partition22_01_seg3（Flood_04 の光をさえぎる）
+    { float3(22.0f, 0.0f, 6.5f), float3(22.2f, 6.9f, 19.5f) },
+    // Building_WallEast_01_seg3（Flood_04 の光をさえぎる）
+    { float3(34.7f, 0.0f, 13.0f), float3(35.0f, 7.5f, 25.7f) },
+    // Building_Roof_01（Sodium_04 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallNorth_01_seg0（Sodium_04 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Pipe_PipeRack_60_02_pipes（Sodium_04 の光をさえぎる）
+    { float3(5.0f, 4.6f, 31.05f), float3(11.0f, 5.5f, 33.55f) },
+    // Light_SodiumPole_04（Sodium_04 の光をさえぎる）
+    { float3(7.72f, 0.0f, 30.12f), float3(8.28f, 6.0f, 30.68f) },
+    // Building_CeilingRooms_01（Sodium_04 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Pipe_PipeRack_60_01_pipes（Sodium_04 の光をさえぎる）
+    { float3(-1.0f, 4.6f, 31.05f), float3(5.0f, 5.5f, 33.55f) },
+    // Building_Roof_01（Sodium_05 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallNorth_01_seg0（Sodium_05 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Building_CeilingRooms_01（Sodium_05 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Pipe_PipeRack_60_06_pipes（Sodium_05 の光をさえぎる）
+    { float3(29.0f, 4.6f, 31.05f), float3(35.0f, 5.5f, 33.55f) },
+    // Building_WallEast_01_seg3（Sodium_05 の光をさえぎる）
+    { float3(34.7f, 0.0f, 13.0f), float3(35.0f, 7.5f, 25.7f) },
+    // Pipe_PipeRack_60_05_pipes（Sodium_05 の光をさえぎる）
+    { float3(23.0f, 4.6f, 31.05f), float3(29.0f, 5.5f, 33.55f) },
+    // Building_Roof_01（Searchlight_01 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Building_WallNorth_01_seg0（Searchlight_01 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Building_WallWest_01_seg3（Searchlight_01 の光をさえぎる）
+    { float3(0.0f, 0.0f, 0.3f), float3(0.3f, 7.5f, 19.0f) },
+    // Building_WallWest_01_seg1（Searchlight_01 の光をさえぎる）
+    { float3(0.0f, 0.0f, 21.0f), float3(0.3f, 7.5f, 25.7f) },
+    // Machine_GenShed_01（Searchlight_01 の光をさえぎる）
+    { float3(-18.2f, 0.0f, 25.5f), float3(-11.8f, 3.1f, 28.5f) },
+    // Building_CeilingRooms_01（Searchlight_01 の光をさえぎる）
+    { float3(22.2f, 4.6f, 0.3f), float3(34.7f, 6.9f, 25.7f) },
+    // Light_SodiumPole_06（Sodium_06 の光をさえぎる）
+    { float3(-22.78f, 0.0f, 12.22f), float3(-22.22f, 6.0f, 12.78f) },
+    // Tank_FuelTank_02（Sodium_06 の光をさえぎる）
+    { float3(-35.125f, 0.0f, 17.7f), float3(-24.875f, 3.5f, 21.3f) },
+    // Machine_GenShed_02（Sodium_06 の光をさえぎる）
+    { float3(-18.2f, 0.0f, 16.5f), float3(-11.8f, 3.1f, 19.5f) },
+    // Pipe_PipeRack_50_02_pipes（Sodium_06 の光をさえぎる）
+    { float3(-24.0f, 4.6f, 6.75f), float3(-19.0f, 5.5f, 9.25f) },
+    // Pipe_PipeRack_50_01_pipes（Sodium_06 の光をさえぎる）
+    { float3(-29.0f, 4.6f, 6.75f), float3(-24.0f, 5.5f, 9.25f) },
+    // Tank_FuelTank_01（Sodium_06 の光をさえぎる）
+    { float3(-35.125f, 0.0f, 23.2f), float3(-24.875f, 3.5f, 26.8f) },
+    // Building_Roof_01（Sodium_07 の光をさえぎる）
+    { float3(0.3f, 6.9f, 0.3f), float3(34.7f, 7.2f, 25.7f) },
+    // Light_SodiumPole_07（Sodium_07 の光をさえぎる）
+    { float3(-9.28f, 0.0f, 22.22f), float3(-8.72f, 6.0f, 22.78f) },
+    // Building_WallNorth_01_seg0（Sodium_07 の光をさえぎる）
+    { float3(0.0f, 0.0f, 25.7f), float3(35.0f, 7.5f, 26.0f) },
+    // Building_WallWest_01_seg3（Sodium_07 の光をさえぎる）
+    { float3(0.0f, 0.0f, 0.3f), float3(0.3f, 7.5f, 19.0f) },
+    // Machine_GenShed_01（Sodium_07 の光をさえぎる）
+    { float3(-18.2f, 0.0f, 25.5f), float3(-11.8f, 3.1f, 28.5f) },
+    // Machine_GenShed_02（Sodium_07 の光をさえぎる）
+    { float3(-18.2f, 0.0f, 16.5f), float3(-11.8f, 3.1f, 19.5f) },
 };
 
 // clang-format on
@@ -846,15 +1011,22 @@ float4 main(VertexOutput input) : SV_Target0
     }
 
     //--------------------------------------------------------------
-    // 背景と同じ表示値の空間で霧を混ぜるため、霧より先に輝度を表示値へ変換する
+    // 露出・トーンマップ・sRGB への変換は、PostProcess の最後に画面全体で1回だけ行う
     //--------------------------------------------------------------
     // 自己発光色は光が当たらない面でも見える輝度のため、光源ごとの計算とは別に足す
-    radiance += m_material.m_emission.rgb;
+    // 看板や画面は、面全体ではなく文字や模様の形だけが光るように、テクスチャを掛ける
+    float3 emission = m_material.m_emission.rgb;
+    if(m_isEmissiveTextureUsed != 0) {
+        emission *= ConvertSrgbToLinear(emissiveTexture.Sample(anisotropicWrapSampler, input.m_texcoord).rgb);
+    }
+    radiance += emission;
 
-    const float3 displayColor = ConvertToDisplay(radiance, m_exposureEv);
+    // 自動露出・ブルームが明るさの範囲の広い値を読むため、ここではリニアの輝度のまま書き出す
+    // m_exposureEv は、自動露出の上に掛ける手動の補正として残す
+    const float3 exposedRadiance = radiance * exp2(m_exposureEv);
 
-    // 背景はトーンマップを通らない表示値で塗りつぶされるため、霧も表示値で混ぜて、遠くの色を背景の色へ正確に近づける
+    // 背景の夜空と同じリニアの輝度へ近づけて、遠くの形を夜空に溶かす
     const float fogAmount = saturate((viewDistance - FOG_START_DISTANCE) / (FOG_END_DISTANCE - FOG_START_DISTANCE)) * FOG_MAX_AMOUNT;
 
-    return float4(lerp(displayColor, FOG_COLOR, fogAmount), baseColor.a);
+    return float4(lerp(exposedRadiance, FOG_COLOR, fogAmount), baseColor.a);
 }

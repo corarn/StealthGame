@@ -11,6 +11,7 @@ void CGmdlMeshRenderer::Init(CGmdlMesh& mesh)
 	m_subsets         = mesh.GetSubsets();
 	m_diffuseTextures = mesh.GetDiffuseTextures();		// 所有権を受け取る（破壊的）
 	m_normalTextures  = mesh.GetNormalTextures();		// 同上（PBR の t4 用）
+	m_emissiveTextures = mesh.GetEmissiveTextures();	// 同上（PBR の t1 用）
 
 	// マテリアルごとにコンスタントバッファを用意する
 	const std::vector<MATERIAL>& materials = mesh.GetMaterials();
@@ -62,6 +63,10 @@ void CGmdlMeshRenderer::Init(CGmdlMesh& mesh)
 		params.useNormalMap = params.useNormalMap
 							&& i < m_normalTextures.size()
 							&& m_normalTextures[i] != nullptr;
+
+		// 自己発光テクスチャも「実際に読めた」ときだけ掛ける
+		params.useEmissiveTexture = i < m_emissiveTextures.size()
+								 && m_emissiveTextures[i] != nullptr;
 
 		pbr->SetParams(params);
 		m_pbrMaterials.emplace_back(std::move(pbr));
@@ -152,6 +157,11 @@ void CGmdlMeshRenderer::DrawPbr()
 		// t4: 法線マップ（読めていれば）
 		if (subset.MaterialIdx < m_normalTextures.size() && m_normalTextures[subset.MaterialIdx]) {
 			m_normalTextures[subset.MaterialIdx]->SetGPU(4);
+		}
+
+		// t1: 自己発光テクスチャ（読めていれば。使うかどうかは b8 の UseEmissiveTexture で決まる）
+		if (subset.MaterialIdx < m_emissiveTextures.size() && m_emissiveTextures[subset.MaterialIdx]) {
+			m_emissiveTextures[subset.MaterialIdx]->SetGPU(1);
 		}
 
 		DrawSubset(
