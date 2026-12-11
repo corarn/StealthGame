@@ -59,6 +59,16 @@ namespace
     //! 作品の名前の下に出す、始め方の案内
     constexpr const char* START_PROMPT_TEXT = "Enter でスタート";
 
+    //! 失敗のあとに出す見出し
+    //! 「見つかった」ではなくこの文字にするのは、見つかっても終わらない遊び方に変えたあとも使えるため
+    constexpr const char* GAME_OVER_TEXT = "GAME OVER";
+
+    //! 失敗のあとに出す、次に押すキーの案内
+    constexpr const char* RETRY_PROMPT_TEXT = "R でリトライ / Enter でタイトルへ";
+
+    //! 失敗がひと目でわかる赤。#FF0000 より明るく柔らかくして、暗い画面の上でも目に痛くない色にする
+    const D2D1_COLOR_F GAME_OVER_TEXT_COLOR = D2D1::ColorF(0xE05555);
+
     //! 見出しは大きく、案内は見出しより目立たない大きさにする
     constexpr float LARGE_TEXT_FONT_SIZE_PX = 96.0f;
     constexpr float SMALL_TEXT_FONT_SIZE_PX = 36.0f;
@@ -196,6 +206,7 @@ void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
     case GameFlow::State::Failed:
         DrawDetectedMark();
         DarkenScreen();
+        DrawGameOverText();
         break;
 
     default:
@@ -212,6 +223,7 @@ void GameScene::Dispose()
     m_largeTextWriter.Shutdown();
     m_smallTextWriter.Shutdown();
     m_detectedMarkWriter.Shutdown();
+    m_gameOverTextWriter.Shutdown();
 }
 
 //----------------------------------------------------------------------------
@@ -230,6 +242,11 @@ void GameScene::InitTextWriters()
     detectedMarkFont.Color    = DETECTED_MARK_COLOR;
     m_detectedMarkWriter.Init(Renderer::GetSwapChain());
     m_detectedMarkWriter.SetFont(detectedMarkFont);
+
+    FontData gameOverFont = MakeCenteredFont(LARGE_TEXT_FONT_SIZE_PX);
+    gameOverFont.Color    = GAME_OVER_TEXT_COLOR;
+    m_gameOverTextWriter.Init(Renderer::GetSwapChain());
+    m_gameOverTextWriter.SetFont(gameOverFont);
 }
 
 //----------------------------------------------------------------------------
@@ -276,4 +293,13 @@ void GameScene::DarkenScreen()
 {
     // FillRect は、どの DirectWrite から呼んでも同じ画面に描くため、文字を描く物を使い回す
     m_largeTextWriter.FillRect(SCREEN_AREA, FAILED_DARKEN_COLOR);
+}
+
+//----------------------------------------------------------------------------
+//! 失敗したことと、次に押すキーを、暗くした画面の上に描く
+//----------------------------------------------------------------------------
+void GameScene::DrawGameOverText()
+{
+    m_gameOverTextWriter.DrawString(GAME_OVER_TEXT,    UPPER_TEXT_AREA);
+    m_smallTextWriter.DrawString   (RETRY_PROMPT_TEXT, LOWER_TEXT_AREA);
 }

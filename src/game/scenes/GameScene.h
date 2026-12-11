@@ -47,6 +47,9 @@ private:
     //  失敗のあとに、ステージの絵を暗くして、上に重ねる文字を読みやすくする
     void DarkenScreen();
 
+    //  失敗したことと、次に押すキーを、暗くした画面の上に描く
+    void DrawGameOverText();
+
     //! 見出しを描く。1つの DirectWrite に設定できる文字の大きさは1つだけのため、大きさごとに分ける
     DirectWrite m_largeTextWriter;
 
@@ -55,4 +58,7 @@ private:
 
     //! 敵の頭の上の印を描く。印だけ色が違うため、ほかの文字とは分ける
     DirectWrite m_detectedMarkWriter;
+
+    //! 失敗の見出しを描く。見出しだけ赤くするため、タイトルの見出しとは分ける
+    DirectWrite m_gameOverTextWriter;
 };
