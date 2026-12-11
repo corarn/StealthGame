@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../../system/IScene.h"    // 基底クラス SceneBase
+#include "../../system/DirectWrite.h"    // 値メンバーの型 DirectWrite
 
 //============================================================================
 //! プレイヤー・敵・ステージのゲームオブジェクトを持つ、ゲーム本編のシーン
@@ -32,4 +33,17 @@ public:
     virtual void Dispose() override;
 
     //!@}
+
+private:
+    //  タイトルの文字のフォントを読み込む
+    void InitTitleText();
+
+    //  作品の名前と、始め方の案内を描く
+    void DrawTitleText();
+
+    //! 作品の名前を描く。始め方の案内と文字の大きさが違うため、別に持つ
+    DirectWrite m_titleNameWriter;
+
+    //! 始め方の案内を描く
+    DirectWrite m_startPromptWriter;
 };

@@ -6,6 +6,8 @@
 
 #include "../../gameobject/gameobject.h"
 #include "../../system/SceneClassFactory.h"
+#include "../../main.h"
+#include "../../system/renderer.h"
 
 #include "../camera/FollowCamera.h"
 #include "../input/LookController.h"
@@ -51,6 +53,29 @@ namespace
 
     //!@}
 
+    //! 作品の名前。ロゴの画像ができるまで使う、仮の文字
+    constexpr const char* TITLE_NAME_TEXT  = "ステルスゲーム";
+    constexpr float TITLE_NAME_FONT_SIZE_PX = 96.0f;
+
+    //! 作品の名前の下に出す、始め方の案内
+    constexpr const char* START_PROMPT_TEXT  = "Enter でスタート";
+    constexpr float START_PROMPT_FONT_SIZE_PX = 36.0f;
+
+    //! 文字を描く範囲。横幅いっぱいにすると、中央そろえの文字は画面の真ん中に描かれる
+    constexpr float SCREEN_WIDTH_PX = static_cast<float>(SCREEN_WIDTH);
+    const D2D1_RECT_F TITLE_NAME_AREA   = D2D1::RectF(0.0f, 220.0f, SCREEN_WIDTH_PX, 340.0f);
+    const D2D1_RECT_F START_PROMPT_AREA = D2D1::RectF(0.0f, 440.0f, SCREEN_WIDTH_PX, 500.0f);
+
+    //! 左右の真ん中にそろえて描く、MelodyLine の文字の設定
+    FontData MakeCenteredFont(float fontSizePx)
+    {
+        FontData fontData;
+        fontData.font          = FontList::FontName::MelodyLine;
+        fontData.fontSize      = fontSizePx;
+        fontData.textAlignment = DWRITE_TEXT_ALIGNMENT_CENTER;
+        return fontData;
+    }
+
 }    // namespace
 
 //----------------------------------------------------------------------------
@@ -93,6 +118,8 @@ void GameScene::Init()
 
     // 巡回の道を置く・直すエディター。線を全部の物の後に描くため、一番後ろのレイヤー 3 に入れる
     AddGameObject<PatrolEditor>(/* layer = */ 3);
+
+    InitTitleText();
 }
 
 //----------------------------------------------------------------------------
@@ -112,6 +139,12 @@ void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
 {
     // ゲームオブジェクトは SceneBase::Draw で描く。後から描いた物が手前に重なるため、GameScene だけの描画より先に呼ぶ
     SceneBase::Draw(deltaTimeMicrosec);
+
+    // タイトル中だけ、ステージの絵の上に文字を重ねる
+    if (!GameFlow::IsPlayingIn(this))
+    {
+        DrawTitleText();
+    }
 }
 
 //----------------------------------------------------------------------------
@@ -119,5 +152,29 @@ void GameScene::Draw(std::uint64_t deltaTimeMicrosec)
 //----------------------------------------------------------------------------
 void GameScene::Dispose()
 {
-    // GameScene だけで持つリソースは無いため、解放するものはない
+    // シーンを抜けたあとに、使わないフォントを読み込んだままにしないため
+    m_titleNameWriter.Shutdown();
+    m_startPromptWriter.Shutdown();
+}
+
+//----------------------------------------------------------------------------
+//! タイトルの文字のフォントを読み込む
+//----------------------------------------------------------------------------
+void GameScene::InitTitleText()
+{
+    // SetFont は、Init でフォントを読み込んだあとでないと失敗する
+    m_titleNameWriter.Init(Renderer::GetSwapChain());
+    m_titleNameWriter.SetFont(MakeCenteredFont(TITLE_NAME_FONT_SIZE_PX));
+
+    m_startPromptWriter.Init(Renderer::GetSwapChain());
+    m_startPromptWriter.SetFont(MakeCenteredFont(START_PROMPT_FONT_SIZE_PX));
+}
+
+//----------------------------------------------------------------------------
+//! 作品の名前と、始め方の案内を描く
+//----------------------------------------------------------------------------
+void GameScene::DrawTitleText()
+{
+    m_titleNameWriter.DrawString(TITLE_NAME_TEXT, TITLE_NAME_AREA);
+    m_startPromptWriter.DrawString(START_PROMPT_TEXT, START_PROMPT_AREA);
 }
